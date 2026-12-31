@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#065f46" />
   <link rel="manifest" href="manifest.json" />
   <title>Longrich Business Manager</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #065f46;
@@ -21,6 +22,45 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+    /* ÉCRAN D'AUTHENTIFICATION PLEIN ÉCRAN (RIEN DERRIÈRE) */
+    .auth-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(160deg, #064e3b 0%, #065f46 55%, #047857 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+    }
+    .auth-brand { text-align: center; margin-bottom: 16px; }
+    .auth-brand h1 { margin: 0; font-size: 1.25rem; color: var(--primary); }
+    .auth-brand p { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .auth-switch {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .link-btn {
+      background: none; border: none; color: var(--primary); font-weight: 700;
+      padding: 0 4px; width: auto; display: inline; text-decoration: underline; cursor: pointer;
+    }
+    .err-box {
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; margin-top: 10px;
+    }
+
+    /* APPLICATION (MASQUÉE TANT QUE NON CONNECTÉ) */
     header {
       background: linear-gradient(135deg, var(--primary), var(--primary-light));
       color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20;
@@ -89,7 +129,6 @@
       display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.68rem;
       font-weight: 600; background: #ecfdf5; color: var(--primary); white-space: nowrap;
     }
-    .pill.warn { background: #fef3c7; color: #92400e; }
     .pill.bad { background: #fee2e2; color: #991b1b; }
     .verdict {
       border-left: 4px solid var(--primary); background: #f9fafb;
@@ -98,394 +137,260 @@
     .verdict.warn { border-left-color: var(--accent); background: #fffbeb; }
     .verdict.bad { border-left-color: var(--danger); background: #fef2f2; }
     .proof-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .proof-card {
-      border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: #fafafa;
-    }
-    .proof-thumb {
-      width: 100%; height: 110px; object-fit: cover; border-radius: 8px;
-      background: #e5e7eb; cursor: pointer; display: block;
-    }
+    .proof-card { border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: #fafafa; }
+    .proof-thumb { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; background: #e5e7eb; cursor: pointer; display: block; }
     .toast {
       position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
       background: #111827; color: #fff; padding: 9px 14px; border-radius: 10px;
       font-size: 0.8rem; z-index: 70; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>Longrich Business Manager</h1>
-    <div class="sub" id="headerSub">Non connecté</div>
-  </div>
-  <div class="header-actions">
-    <span class="badge-sync" id="syncBadge">En ligne</span>
-    <button class="sm secondary" id="btnAuthOpen" onclick="openAuthModal('login')">Connexion</button>
-  </div>
-</header>
-
-<!-- MODALE AUTHENTIFICATION / INSCRIPTION -->
-<div id="authModal" class="modal-backdrop hidden">
-  <div class="modal">
-    <div class="btn-row" style="margin-top:0;margin-bottom:10px;">
-      <button class="sm" id="tabAuthLogin" onclick="switchAuthMode('login')">Connexion</button>
-      <button class="sm secondary" id="tabAuthSignup" onclick="switchAuthMode('signup')">Inscription</button>
+<!-- ÉCRAN 1 : AUTHENTIFICATION UNIQUE (AUCUNE DONNÉE DERRIÈRE) -->
+<section id="authGate" class="auth-gate">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <h1>Longrich Business Manager</h1>
+      <p id="authSubtitle">Connectez-vous pour accéder à votre espace</p>
     </div>
-    <h2 id="authTitle">Connexion à votre espace</h2>
-    <p class="row-sub" id="authHint">Mode local actif en attendant la connexion Supabase de l'étape 2.</p>
-    <label>Email</label>
-    <input id="authEmail" type="email" placeholder="vous@exemple.com" />
+
+    <label>Adresse e-mail</label>
+    <input id="authEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" />
+
     <label>Mot de passe</label>
-    <input id="authPassword" type="password" placeholder="Minimum 6 caractères" />
-    <div id="authSignupFields" class="hidden">
+    <input id="authPassword" type="password" autocomplete="current-password" placeholder="Minimum 6 caractères" />
+
+    <div id="signupExtra" class="hidden">
       <label>Nom complet / Leader</label>
       <input id="authName" placeholder="Ex : Joël Nkungni" />
-      <label>Villes de stock (séparées par virgules)</label>
+      <label>Villes de stock (séparées par des virgules)</label>
       <input id="authCities" value="Yaoundé, Bafoussam" />
       <label>Caisse commune de départ (FCFA)</label>
       <input id="authCash" type="number" min="0" value="0" />
     </div>
-    <div class="btn-row">
-      <button id="authSubmitBtn" onclick="submitAuth()">Se connecter</button>
-      <button class="secondary" onclick="closeAuthModal()">Fermer</button>
+
+    <button id="authActionBtn" style="margin-top:14px;" onclick="handleAuthSubmit()">Se connecter</button>
+    <div id="authError" class="err-box hidden"></div>
+
+    <div class="auth-switch" id="authSwitchLogin">
+      Pas encore de compte ?
+      <button class="link-btn" onclick="setAuthMode('signup')">Créer un compte</button>
+    </div>
+    <div class="auth-switch hidden" id="authSwitchSignup">
+      Déjà un compte ?
+      <button class="link-btn" onclick="setAuthMode('login')">Se connecter</button>
     </div>
   </div>
-</div>
+</section>
 
-<!-- MODALE VERSEMENT DETTE / CRÉANCE -->
-<div id="payModal" class="modal-backdrop hidden">
-  <div class="modal">
-    <h2>Enregistrer un versement</h2>
-    <div class="row-sub" id="payInfo"></div>
-    <label>Montant versé (FCFA)</label>
-    <input id="payAmount" type="number" min="1" />
-    <div class="btn-row">
-      <button onclick="confirmPayDebt()">Valider</button>
-      <button class="secondary" onclick="closePayModal()">Annuler</button>
+<!-- ÉCRAN 2 : APPLICATION COMPLÈTE (VISIBLE APRÈS CONNEXION) -->
+<div id="appShell" class="hidden">
+  <header>
+    <div>
+      <h1>Longrich Business Manager</h1>
+      <div class="sub" id="headerSub">Connecté</div>
     </div>
-  </div>
-</div>
+    <div class="header-actions">
+      <span class="badge-sync" id="syncBadge">En ligne</span>
+      <button class="sm secondary" onclick="signOutUser()">Déconnexion</button>
+    </div>
+  </header>
 
-<!-- MODALE APERÇU JUSTIFICATIF -->
-<div id="proofModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeProofModal()">
-  <div class="modal">
-    <h2 id="proofModalTitle">Justificatif</h2>
-    <div class="row-sub" id="proofModalMeta" style="margin-bottom:8px;"></div>
-    <img id="proofModalImg" src="" alt="Justificatif" style="width:100%;border-radius:10px;border:1px solid var(--border);" />
-    <div class="btn-row">
-      <button class="secondary" onclick="closeProofModal()">Fermer</button>
-    </div>
-  </div>
-</div>
-
-<main>
-  <!-- ACCUEIL -->
-  <section id="tab-home">
-    <div class="grid">
-      <div class="card">
-        <div class="kpi-label">Caisse commune</div>
-        <div class="kpi-val" id="kpiCash">0 FCFA</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label">Capital commercial estimé</div>
-        <div class="kpi-val accent" id="kpiCapital">0 FCFA</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label">Prélèvements persos</div>
-        <div class="kpi-val danger" id="kpiPerso">0 FCFA</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label">Stock total (achat)</div>
-        <div class="kpi-val" id="kpiStockVal">0 FCFA</div>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <div class="kpi-label">Mes dettes restantes</div>
-        <div class="kpi-val danger" id="kpiDebts">0 FCFA</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label">Créances / Downlines</div>
-        <div class="kpi-val" id="kpiReceivables">0 FCFA</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Suivi des PV & Validation Back-office</h2>
-      <div class="grid" style="margin-bottom:8px;">
-        <div>
-          <div class="kpi-label">PV Validés</div>
-          <div class="kpi-val" id="kpiPvValid">0 PV</div>
-        </div>
-        <div>
-          <div class="kpi-label">PV En attente</div>
-          <div class="kpi-val accent" id="kpiPvPending">0 PV</div>
-        </div>
-      </div>
-      <div class="btn-row" style="margin-top:4px;">
-        <button class="sm" onclick="validatePendingPv()">Valider les PV en attente</button>
-        <button class="sm secondary" onclick="setManualValidPv()">Ajuster PV validés</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Stock par ville</h2>
-      <div id="cityStockSummary"></div>
-    </div>
-
-    <div class="card">
-      <h2>Conseiller IA & Alertes</h2>
-      <div id="advisorBox"></div>
-    </div>
-  </section>
-
-  <!-- STOCK & TRANSFERT -->
-  <section id="tab-stock" class="hidden">
-    <div class="card">
-      <h2>Entrée / Sortie de stock</h2>
-      <label>Produit</label>
-      <select id="stkProduct"></select>
-      <label>Ville</label>
-      <select id="stkCity"></select>
-      <label>Quantité</label>
-      <input id="stkQty" type="number" min="1" value="1" />
-      <label>Type d'opération</label>
-      <select id="stkType">
-        <option value="achat">Achat Stockiste (ajoute stock + PV en attente)</option>
-        <option value="promo">Offert promo 11+2 / 11+4 (ajoute stock, 0 PV)</option>
-        <option value="vente">Vente directe (déduit stock + encaisse en caisse)</option>
-        <option value="perte">Vente à perte / Récupération capital (déduit stock + encaisse)</option>
-        <option value="downline">Remis en downline (déduit stock + crée créance)</option>
-        <option value="troc">Troc / Sortie (déduit stock)</option>
-      </select>
-      <div id="customPriceWrap" class="hidden">
-        <label>Montant encaissé / Valeur (FCFA)</label>
-        <input id="stkAmount" type="number" min="0" />
-      </div>
-      <div id="downlineNameWrap" class="hidden">
-        <label>Nom de la downline / personne</label>
-        <input id="stkPerson" placeholder="Ex : Ange Etienne" />
-      </div>
-      <button style="margin-top:10px;" onclick="saveStockOperation()">Enregistrer l'opération</button>
-    </div>
-
-    <div class="card">
-      <h2>Transfert inter-villes (Yaoundé ↔ Bafoussam)</h2>
-      <label>Produit</label>
-      <select id="trfProduct"></select>
-      <div class="grid">
-        <div>
-          <label>De</label>
-          <select id="trfFrom"></select>
-        </div>
-        <div>
-          <label>Vers</label>
-          <select id="trfTo"></select>
-        </div>
-      </div>
-      <label>Quantité à transférer</label>
-      <input id="trfQty" type="number" min="1" value="1" />
-      <button class="secondary" style="margin-top:10px;" onclick="transferStock()">Transférer</button>
-    </div>
-
-    <div class="card">
-      <h2>État du stock</h2>
-      <div id="stockList"></div>
-    </div>
-  </section>
-
-  <!-- CAISSE, JUGE DE DÉPENSES & JUSTIFICATIFS -->
-  <section id="tab-cash" class="hidden">
-    <div class="card">
-      <h2>Nouvelle dépense / entrée de caisse</h2>
-      <label>Catégorie</label>
-      <select id="txCat" onchange="evaluateExpensePreview()">
-        <option value="vente">Vente produit (+)</option>
-        <option value="apport">Apport / Capital (+)</option>
-        <option value="achat_stock">Achat stock / Réappro (-)</option>
-        <option value="formation">Formation / Compétence business (-)</option>
-        <option value="charge_fixe">Charge opérationnelle (Internet, transport, pub) (-)</option>
-        <option value="perso">Plaisir / Dépense personnelle (-)</option>
-      </select>
-      <label>Montant (FCFA)</label>
-      <input id="txAmount" type="number" min="0" oninput="evaluateExpensePreview()" placeholder="Ex : 25000" />
-      <label>Objet / Note</label>
-      <input id="txNote" placeholder="Ex : Formation prospection, dîner, carburant..." />
-      <div id="expenseVerdict" class="verdict hidden"></div>
-      <button style="margin-top:10px;" onclick="addTransaction()">Enregistrer l'opération</button>
-    </div>
-
-    <div class="card">
-      <h2>Factures & Captures Mobile Money</h2>
-      <label>Type de justificatif</label>
-      <select id="proofType">
-        <option value="Facture Stockiste">Facture Stockiste</option>
-        <option value="Dépôt Mobile Money">Dépôt Mobile Money (MTN / Orange)</option>
-        <option value="Reçu / Remboursement">Reçu / Remboursement</option>
-      </select>
-      <div class="grid">
-        <div>
-          <label>Montant (FCFA)</label>
-          <input id="proofAmount" type="number" min="0" placeholder="Ex : 50000" />
-        </div>
-        <div>
-          <label>Réf. transaction / Note</label>
-          <input id="proofRef" placeholder="Ex : ID MoMo 84920" />
-        </div>
-      </div>
-      <label>Image (photo ou capture d'écran)</label>
-      <input id="proofFile" type="file" accept="image/*" capture="environment" />
-      <button class="accent" style="margin-top:10px;" onclick="addProof()">Ajouter le justificatif</button>
-      <div id="proofList" class="proof-grid" style="margin-top:12px;"></div>
-    </div>
-
-    <div class="card">
-      <h2>Historique de caisse</h2>
-      <div id="txList"></div>
-    </div>
-  </section>
-
-  <!-- DETTES & CRÉANCES -->
-  <section id="tab-debts" class="hidden">
-    <div class="card">
-      <h2>Nouvelle dette ou créance</h2>
-      <label>Type</label>
-      <select id="debtKind">
-        <option value="dette">Dette que JE dois rembourser</option>
-        <option value="creance">Créance / Downline / Prêt qu'ON me doit</option>
-      </select>
-      <label>Nom de la personne / créancier</label>
-      <input id="debtPerson" placeholder="Ex : M. Paul / Downline" />
-      <label>Montant initial (FCFA)</label>
-      <input id="debtAmount" type="number" min="0" />
-      <label>Date d'échéance</label>
-      <input id="debtDue" type="date" />
-      <label>Note</label>
-      <input id="debtNote" />
-      <button style="margin-top:10px;" onclick="addDebt()">Enregistrer</button>
-    </div>
-    <div class="card">
-      <h2>Mes dettes en cours</h2>
-      <div id="myDebtsList"></div>
-    </div>
-    <div class="card">
-      <h2>Créances & Downlines</h2>
-      <div id="myReceivablesList"></div>
-    </div>
-  </section>
-
-  <!-- RENDEZ-VOUS CLIENTS -->
-  <section id="tab-rdv" class="hidden">
-    <div class="card">
-      <h2>Planifier un rendez-vous client</h2>
-      <label>Client / Prospect</label>
-      <input id="rdvClient" placeholder="Ex : Mme Claire" />
-      <div class="grid">
-        <div>
-          <label>Date</label>
-          <input id="rdvDate" type="date" />
-        </div>
-        <div>
-          <label>Ville</label>
-          <select id="rdvCity"></select>
-        </div>
-      </div>
-      <label>Objet / Produit envisagé</label>
-      <input id="rdvTopic" placeholder="Ex : Démonstration dentifrice + Vin rouge" />
-      <button style="margin-top:10px;" onclick="addRdv()">Ajouter le RDV</button>
-    </div>
-    <div class="card">
-      <h2>Rendez-vous à venir & passés</h2>
-      <div id="rdvList"></div>
-    </div>
-  </section>
-
-  <!-- RÉGLAGES -->
-  <section id="tab-settings" class="hidden">
-    <div class="card">
-      <h2>Sauvegarde & Réinitialisation</h2>
+  <div id="payModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Enregistrer un versement</h2>
+      <div class="row-sub" id="payInfo"></div>
+      <label>Montant versé (FCFA)</label>
+      <input id="payAmount" type="number" min="1" />
       <div class="btn-row">
-        <button class="accent" onclick="exportJSON()">Exporter JSON</button>
-        <button class="secondary" onclick="document.getElementById('importFile').click()">Importer JSON</button>
+        <button onclick="confirmPayDebt()">Valider</button>
+        <button class="secondary" onclick="closePayModal()">Annuler</button>
       </div>
-      <input id="importFile" type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
-      <button class="danger" style="margin-top:14px;" onclick="resetAll()">Réinitialiser mon espace à zéro</button>
     </div>
-  </section>
-</main>
+  </div>
 
-<nav class="tabs">
-  <button class="tab-btn active" data-tab="home" onclick="switchTab('home')">🏠<span>Accueil</span></button>
-  <button class="tab-btn" data-tab="stock" onclick="switchTab('stock')">📦<span>Stock</span></button>
-  <button class="tab-btn" data-tab="cash" onclick="switchTab('cash')">💰<span>Caisse</span></button>
-  <button class="tab-btn" data-tab="debts" onclick="switchTab('debts')">📋<span>Dettes</span></button>
-  <button class="tab-btn" data-tab="rdv" onclick="switchTab('rdv')">📅<span>RDV</span></button>
-  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">⚙️<span>Réglages</span></button>
-</nav>
+  <div id="proofModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeProofModal()">
+    <div class="modal">
+      <h2 id="proofModalTitle">Justificatif</h2>
+      <div class="row-sub" id="proofModalMeta" style="margin-bottom:8px;"></div>
+      <img id="proofModalImg" src="" alt="Justificatif" style="width:100%;border-radius:10px;border:1px solid var(--border);" />
+      <div class="btn-row">
+        <button class="secondary" onclick="closeProofModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section id="tab-home">
+      <div class="grid">
+        <div class="card"><div class="kpi-label">Caisse commune</div><div class="kpi-val" id="kpiCash">0 FCFA</div></div>
+        <div class="card"><div class="kpi-label">Capital commercial estimé</div><div class="kpi-val accent" id="kpiCapital">0 FCFA</div></div>
+        <div class="card"><div class="kpi-label">Prélèvements persos</div><div class="kpi-val danger" id="kpiPerso">0 FCFA</div></div>
+        <div class="card"><div class="kpi-label">Stock total (achat)</div><div class="kpi-val" id="kpiStockVal">0 FCFA</div></div>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="kpi-label">Mes dettes restantes</div><div class="kpi-val danger" id="kpiDebts">0 FCFA</div></div>
+        <div class="card"><div class="kpi-label">Créances / Downlines</div><div class="kpi-val" id="kpiReceivables">0 FCFA</div></div>
+      </div>
+      <div class="card">
+        <h2>Suivi des PV & Validation Back-office</h2>
+        <div class="grid" style="margin-bottom:8px;">
+          <div><div class="kpi-label">PV Validés</div><div class="kpi-val" id="kpiPvValid">0 PV</div></div>
+          <div><div class="kpi-label">PV En attente</div><div class="kpi-val accent" id="kpiPvPending">0 PV</div></div>
+        </div>
+        <div class="btn-row" style="margin-top:4px;">
+          <button class="sm" onclick="validatePendingPv()">Valider les PV en attente</button>
+          <button class="sm secondary" onclick="setManualValidPv()">Ajuster PV validés</button>
+        </div>
+      </div>
+      <div class="card"><h2>Stock par ville</h2><div id="cityStockSummary"></div></div>
+      <div class="card"><h2>Conseiller IA & Alertes</h2><div id="advisorBox"></div></div>
+    </section>
+
+    <section id="tab-stock" class="hidden">
+      <div class="card">
+        <h2>Entrée / Sortie de stock</h2>
+        <label>Produit</label><select id="stkProduct"></select>
+        <label>Ville</label><select id="stkCity"></select>
+        <label>Quantité</label><input id="stkQty" type="number" min="1" value="1" />
+        <label>Type d'opération</label>
+        <select id="stkType">
+          <option value="achat">Achat Stockiste (stock + PV en attente)</option>
+          <option value="promo">Offert promo 11+2 / 11+4 (stock, 0 PV)</option>
+          <option value="vente">Vente directe (stock - encaisse +)</option>
+          <option value="perte">Vente à perte / Récupération capital</option>
+          <option value="downline">Remis en downline (créance)</option>
+          <option value="troc">Troc / Sortie</option>
+        </select>
+        <div id="customPriceWrap" class="hidden"><label>Montant encaissé (FCFA)</label><input id="stkAmount" type="number" min="0" /></div>
+        <div id="downlineNameWrap" class="hidden"><label>Nom de la downline</label><input id="stkPerson" /></div>
+        <button style="margin-top:10px;" onclick="saveStockOperation()">Enregistrer l'opération</button>
+      </div>
+      <div class="card">
+        <h2>Transfert inter-villes</h2>
+        <label>Produit</label><select id="trfProduct"></select>
+        <div class="grid">
+          <div><label>De</label><select id="trfFrom"></select></div>
+          <div><label>Vers</label><select id="trfTo"></select></div>
+        </div>
+        <label>Quantité</label><input id="trfQty" type="number" min="1" value="1" />
+        <button class="secondary" style="margin-top:10px;" onclick="transferStock()">Transférer</button>
+      </div>
+      <div class="card"><h2>État du stock</h2><div id="stockList"></div></div>
+    </section>
+
+    <section id="tab-cash" class="hidden">
+      <div class="card">
+        <h2>Nouvelle dépense / entrée de caisse</h2>
+        <label>Catégorie</label>
+        <select id="txCat" onchange="evaluateExpensePreview()">
+          <option value="vente">Vente produit (+)</option>
+          <option value="apport">Apport / Capital (+)</option>
+          <option value="achat_stock">Achat stock (-)</option>
+          <option value="formation">Formation / Compétence business (-)</option>
+          <option value="charge_fixe">Charge opérationnelle (-)</option>
+          <option value="perso">Plaisir / Dépense personnelle (-)</option>
+        </select>
+        <label>Montant (FCFA)</label><input id="txAmount" type="number" min="0" oninput="evaluateExpensePreview()" />
+        <label>Objet / Note</label><input id="txNote" />
+        <div id="expenseVerdict" class="verdict hidden"></div>
+        <button style="margin-top:10px;" onclick="addTransaction()">Enregistrer l'opération</button>
+      </div>
+      <div class="card">
+        <h2>Factures & Captures Mobile Money</h2>
+        <label>Type</label>
+        <select id="proofType">
+          <option value="Facture Stockiste">Facture Stockiste</option>
+          <option value="Dépôt Mobile Money">Dépôt Mobile Money (MTN / Orange)</option>
+          <option value="Reçu / Remboursement">Reçu / Remboursement</option>
+        </select>
+        <div class="grid">
+          <div><label>Montant (FCFA)</label><input id="proofAmount" type="number" min="0" /></div>
+          <div><label>Réf. transaction</label><input id="proofRef" /></div>
+        </div>
+        <label>Image</label><input id="proofFile" type="file" accept="image/*" capture="environment" />
+        <button class="accent" style="margin-top:10px;" onclick="addProof()">Ajouter le justificatif</button>
+        <div id="proofList" class="proof-grid" style="margin-top:12px;"></div>
+      </div>
+      <div class="card"><h2>Historique de caisse</h2><div id="txList"></div></div>
+    </section>
+
+    <section id="tab-debts" class="hidden">
+      <div class="card">
+        <h2>Nouvelle dette ou créance</h2>
+        <label>Type</label>
+        <select id="debtKind">
+          <option value="dette">Dette que JE dois rembourser</option>
+          <option value="creance">Créance / Downline qu'ON me doit</option>
+        </select>
+        <label>Personne / créancier</label><input id="debtPerson" />
+        <label>Montant initial (FCFA)</label><input id="debtAmount" type="number" min="0" />
+        <label>Échéance</label><input id="debtDue" type="date" />
+        <label>Note</label><input id="debtNote" />
+        <button style="margin-top:10px;" onclick="addDebt()">Enregistrer</button>
+      </div>
+      <div class="card"><h2>Mes dettes en cours</h2><div id="myDebtsList"></div></div>
+      <div class="card"><h2>Créances & Downlines</h2><div id="myReceivablesList"></div></div>
+    </section>
+
+    <section id="tab-rdv" class="hidden">
+      <div class="card">
+        <h2>Planifier un rendez-vous client</h2>
+        <label>Client / Prospect</label><input id="rdvClient" />
+        <div class="grid">
+          <div><label>Date</label><input id="rdvDate" type="date" /></div>
+          <div><label>Ville</label><select id="rdvCity"></select></div>
+        </div>
+        <label>Objet</label><input id="rdvTopic" />
+        <button style="margin-top:10px;" onclick="addRdv()">Ajouter le RDV</button>
+      </div>
+      <div class="card"><h2>Rendez-vous</h2><div id="rdvList"></div></div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h2>Sauvegarde & Réinitialisation</h2>
+        <div class="btn-row">
+          <button class="accent" onclick="exportJSON()">Exporter JSON</button>
+          <button class="secondary" onclick="document.getElementById('importFile').click()">Importer JSON</button>
+        </div>
+        <input id="importFile" type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        <button class="danger" style="margin-top:14px;" onclick="resetAll()">Réinitialiser mon espace à zéro</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="home" onclick="switchTab('home')">🏠<span>Accueil</span></button>
+    <button class="tab-btn" data-tab="stock" onclick="switchTab('stock')">📦<span>Stock</span></button>
+    <button class="tab-btn" data-tab="cash" onclick="switchTab('cash')">💰<span>Caisse</span></button>
+    <button class="tab-btn" data-tab="debts" onclick="switchTab('debts')">📋<span>Dettes</span></button>
+    <button class="tab-btn" data-tab="rdv" onclick="switchTab('rdv')">📅<span>RDV</span></button>
+    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">⚙️<span>Réglages</span></button>
+  </nav>
+</div>
 
 <script>
-const STORAGE_KEY = 'lbm_v4_final';
+// REMPLACEZ UNIQUEMENT CES 2 VALEURS SI NÉCESSAIRE
+const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
+
+const STORAGE_PREFIX = 'lbm_v5_';
+let currentUser = null;
 let authMode = 'login';
 let payingDebtId = null;
 let toastTimer = null;
 
-// Hook prêt pour l'étape 2 (Supabase)
-const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co/rest/v1/'; // À vérifier dans General / Data API
-const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
+const hasValidSupabaseConfig =
+  /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) &&
+  SUPABASE_KEY.length > 20 &&
+  !SUPABASE_KEY.includes('COLLEZ_ICI');
 
-const sbClient = (window.supabase && SUPABASE_KEY.startsWith('sb_'))
+const sbClient = (window.supabase && hasValidSupabaseConfig)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
-
-const AUTH_CLOUD = {
-  enabled: Boolean(sbClient),
-  async signUp(email, password, meta) {
-    if (!sbClient) return { user: { email } };
-    const { data, error } = await sbClient.auth.signUp({
-      email,
-      password,
-      options: { data: meta || {} }
-    });
-    if (error) throw error;
-    return data;
-  },
-  async signIn(email, password) {
-    if (!sbClient) return { user: { email } };
-    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    return data;
-  },
-  async pullState() {
-    if (!sbClient) return null;
-    const { data: { user } } = await sbClient.auth.getUser();
-    if (!user) return null;
-    const { data, error } = await sbClient
-      .from('user_states')
-      .select('payload')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    if (error) throw error;
-    return data ? data.payload : null;
-  },
-  async pushState(currentState) {
-    if (!sbClient) return false;
-    const { data: { user } } = await sbClient.auth.getUser();
-    if (!user) return false;
-    const cleanPayload = { ...currentState, pendingSync: 0 };
-    const { error } = await sbClient
-      .from('user_states')
-      .upsert({
-        user_id: user.id,
-        payload: cleanPayload,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
-    if (error) throw error;
-    return true;
-  }
-};
 
 const CATALOG_2026 = [
   { id: 'p1', name: 'Anti-transpirant / Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5 },
@@ -507,52 +412,178 @@ const CATALOG_2026 = [
 
 function emptyState() {
   return {
-    auth: { userEmail: null, name: '' },
-    config: { cities: ['Yaoundé', 'Bafoussam'] },
+    config: { owner: '', cities: ['Yaoundé', 'Bafoussam'] },
     catalog: JSON.parse(JSON.stringify(CATALOG_2026)),
     stock: { 'Yaoundé': {}, 'Bafoussam': {} },
     transactions: [],
     debts: [],
     rdvs: [],
-    proofs: [], // { id, type, amount, ref, date, image }
+    proofs: [],
     pv: { valid: 0, pending: 0 },
     pendingSync: 0
   };
 }
-
 let state = emptyState();
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      state = {
-        ...emptyState(),
-        ...parsed,
-        proofs: Array.isArray(parsed.proofs) ? parsed.proofs : [],
-        pv: { valid: 0, pending: 0, ...(parsed.pv || {}) }
-      };
-    }
-  } catch { state = emptyState(); }
+const fmt = n => Number(n || 0).toLocaleString('fr-FR') + ' FCFA';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const today = () => new Date().toISOString().slice(0, 10);
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function showAuthError(msg) {
+  const box = document.getElementById('authError');
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+function clearAuthError() {
+  document.getElementById('authError').classList.add('hidden');
 }
 
-function saveState() {
-  state.pendingSync += 1;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    toast('Mémoire locale pleine : supprimez un ancien justificatif ou exportez JSON.');
+function setAuthMode(mode) {
+  authMode = mode;
+  clearAuthError();
+  const isSignup = mode === 'signup';
+  document.getElementById('authSubtitle').textContent = isSignup
+    ? 'Créez votre compte personnel'
+    : 'Connectez-vous pour accéder à votre espace';
+  document.getElementById('signupExtra').classList.toggle('hidden', !isSignup);
+  document.getElementById('authActionBtn').textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
+  document.getElementById('authSwitchLogin').classList.toggle('hidden', isSignup);
+  document.getElementById('authSwitchSignup').classList.toggle('hidden', !isSignup);
+}
+
+function showAuthenticatedApp(user) {
+  currentUser = user;
+  document.getElementById('authGate').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  render();
+}
+
+function showLoginScreen() {
+  currentUser = null;
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('authGate').classList.remove('hidden');
+  setAuthMode('login');
+}
+
+async function handleAuthSubmit() {
+  clearAuthError();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || password.length < 6) {
+    return showAuthError('Renseignez un e-mail valide et un mot de passe d’au moins 6 caractères.');
   }
+  if (!sbClient) {
+    return showAuthError('Configuration Supabase incomplète : vérifiez SUPABASE_URL et SUPABASE_KEY (Publishable key).');
+  }
+
+  try {
+    if (authMode === 'signup') {
+      const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+      const cities = document.getElementById('authCities').value.split(',').map(s => s.trim()).filter(Boolean);
+      const startCash = Number(document.getElementById('authCash').value) || 0;
+
+      const { data, error } = await sbClient.auth.signUp({
+        email,
+        password,
+        options: { data: { name } }
+      });
+      if (error) throw error;
+
+      const initState = emptyState();
+      initState.config.owner = name;
+      initState.config.cities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
+      initState.config.cities.forEach(c => { initState.stock[c] = {}; });
+      if (startCash > 0) {
+        initState.transactions.unshift({ id: uid(), cat: 'apport', amount: startCash, note: 'Caisse initiale', date: today() });
+      }
+
+      if (data.session && data.user) {
+        await sbClient.from('user_states').upsert({
+          user_id: data.user.id,
+          payload: initState,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+        localStorage.setItem(STORAGE_PREFIX + data.user.id, JSON.stringify(initState));
+        state = initState;
+        toast('Compte créé. Bienvenue !');
+        showAuthenticatedApp(data.user);
+      } else {
+        // Retour direct sur la page de connexion pure après inscription
+        document.getElementById('authPassword').value = '';
+        setAuthMode('login');
+        toast('Compte créé ! Connectez-vous maintenant.');
+      }
+    } else {
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await loadUserData(data.user);
+      showAuthenticatedApp(data.user);
+    }
+  } catch (err) {
+    showAuthError(err.message || 'Erreur d’authentification.');
+  }
+}
+
+async function signOutUser() {
+  if (sbClient) await sbClient.auth.signOut();
+  state = emptyState();
+  showLoginScreen();
+}
+
+async function loadUserData(user) {
+  const localKey = STORAGE_PREFIX + user.id;
+  try {
+    const { data, error } = await sbClient
+      .from('user_states')
+      .select('payload')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!error && data && data.payload && Object.keys(data.payload).length) {
+      state = { ...emptyState(), ...data.payload, proofs: Array.isArray(data.payload.proofs) ? data.payload.proofs : [] };
+      localStorage.setItem(localKey, JSON.stringify(state));
+      return;
+    }
+  } catch {}
+
+  const raw = localStorage.getItem(localKey);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    state = { ...emptyState(), ...parsed, proofs: Array.isArray(parsed.proofs) ? parsed.proofs : [] };
+  } else {
+    state = emptyState();
+    state.config.owner = (user.user_metadata && user.user_metadata.name) || user.email.split('@')[0];
+  }
+}
+
+async function saveState() {
+  if (!currentUser) return;
+  state.pendingSync += 1;
+  const localKey = STORAGE_PREFIX + currentUser.id;
+  try { localStorage.setItem(localKey, JSON.stringify(state)); } catch {}
   updateNetworkBadge();
+
+  if (sbClient && navigator.onLine) {
+    try {
+      const clean = { ...state, pendingSync: 0 };
+      const { error } = await sbClient.from('user_states').upsert({
+        user_id: currentUser.id,
+        payload: clean,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+      if (!error) {
+        state.pendingSync = 0;
+        localStorage.setItem(localKey, JSON.stringify(state));
+        updateNetworkBadge();
+      }
+    } catch {}
+  }
 }
 
 function toast(msg) {
   let el = document.getElementById('appToast');
   if (!el) {
-    el = document.createElement('div');
-    el.id = 'appToast';
-    el.className = 'toast';
+    el = document.createElement('div'); el.id = 'appToast'; el.className = 'toast';
     document.body.appendChild(el);
   }
   el.textContent = msg;
@@ -560,91 +591,15 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.remove(), 2600);
 }
 
-const fmt = n => Number(n || 0).toLocaleString('fr-FR') + ' FCFA';
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const today = () => new Date().toISOString().slice(0, 10);
-const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-
 function updateNetworkBadge() {
   const online = navigator.onLine;
   const b = document.getElementById('syncBadge');
-  b.textContent = online ? `En ligne (${state.pendingSync})` : `Hors ligne (${state.pendingSync})`;
+  b.textContent = online ? `Cloud (${state.pendingSync})` : `Hors ligne (${state.pendingSync})`;
   b.classList.toggle('offline', !online);
 }
 
-// AUTH
-function openAuthModal(mode = 'login') {
-  switchAuthMode(mode);
-  document.getElementById('authModal').classList.remove('hidden');
-}
-function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
-function switchAuthMode(mode) {
-  authMode = mode;
-  const isSignup = mode === 'signup';
-  document.getElementById('tabAuthLogin').classList.toggle('secondary', isSignup);
-  document.getElementById('tabAuthSignup').classList.toggle('secondary', !isSignup);
-  document.getElementById('authTitle').textContent = isSignup ? 'Créer un compte' : 'Connexion à votre espace';
-  document.getElementById('authSignupFields').classList.toggle('hidden', !isSignup);
-  document.getElementById('authSubmitBtn').textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
-}
-async function submitAuth() {
-  const email = document.getElementById('authEmail').value.trim();
-  const password = document.getElementById('authPassword').value;
-  if (!email || password.length < 6) return toast('Email et mot de passe (6+ car.) requis.');
-
-  try {
-    if (authMode === 'signup') {
-      const name = document.getElementById('authName').value.trim() || email.split('@')[0];
-      const cities = document.getElementById('authCities').value.split(',').map(s => s.trim()).filter(Boolean);
-      const startCash = Number(document.getElementById('authCash').value) || 0;
-      await AUTH_CLOUD.signUp(email, password, { name });
-      state.auth = { userEmail: email, name };
-      state.config.cities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
-      state.config.cities.forEach(c => { state.stock[c] = state.stock[c] || {}; });
-      if (startCash > 0) {
-        state.transactions.unshift({ id: uid(), cat: 'apport', amount: startCash, note: 'Caisse initiale', date: today() });
-      }
-      await AUTH_CLOUD.pushState(state);
-      toast('Compte créé et synchronisé.');
-    } else {
-      await AUTH_CLOUD.signIn(email, password);
-      const remote = await AUTH_CLOUD.pullState();
-      if (remote) {
-        state = { ...emptyState(), ...remote, proofs: Array.isArray(remote.proofs) ? remote.proofs : [] };
-      }
-      state.auth.userEmail = email;
-      if (!state.auth.name) state.auth.name = email.split('@')[0];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      toast('Connecté et données chargées.');
-    }
-    state.pendingSync = 0;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    closeAuthModal();
-    render();
-  } catch (err) {
-    toast(err.message || 'Erreur d’authentification.');
-  }
-}
-
-async function syncIfOnline() {
-  if (!AUTH_CLOUD.enabled || !navigator.onLine || !state.auth.userEmail) return;
-  try {
-    const ok = await AUTH_CLOUD.pushState(state);
-    if (ok) {
-      state.pendingSync = 0;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      updateNetworkBadge();
-    }
-  } catch {
-    // Garde en file locale si le réseau coupe
-  }
-}
-
 function calcCash() {
-  return state.transactions.reduce((s, t) => {
-    const inFlow = ['vente', 'apport', 'remb_recu'].includes(t.cat);
-    return s + (inFlow ? t.amount : -t.amount);
-  }, 0);
+  return state.transactions.reduce((s, t) => s + (['vente', 'apport', 'remb_recu'].includes(t.cat) ? t.amount : -t.amount), 0);
 }
 function calcPersoTotal() {
   return state.transactions.filter(t => t.cat === 'perso').reduce((s, t) => s + t.amount, 0);
@@ -661,26 +616,21 @@ function calcStockBuyValue() {
   return sum;
 }
 
-// PV VALIDATION
 function validatePendingPv() {
   if (state.pv.pending <= 0) return toast('Aucun PV en attente.');
   state.pv.valid = Number((state.pv.valid + state.pv.pending).toFixed(1));
   state.pv.pending = 0;
-  saveState();
-  render();
-  toast('PV en attente marqués comme validés.');
+  saveState(); render(); toast('PV validés.');
 }
 function setManualValidPv() {
-  const v = prompt('Saisissez le total exact de PV validés dans votre back-office :', state.pv.valid);
+  const v = prompt('Total exact de PV validés :', state.pv.valid);
   if (v === null) return;
   const num = Number(v);
   if (Number.isNaN(num) || num < 0) return toast('Valeur invalide.');
   state.pv.valid = num;
-  saveState();
-  render();
+  saveState(); render();
 }
 
-// STOCK & OPERATIONS
 document.getElementById('stkType').addEventListener('change', (e) => {
   const v = e.target.value;
   document.getElementById('customPriceWrap').classList.toggle('hidden', !['vente', 'perte', 'troc'].includes(v));
@@ -697,7 +647,6 @@ function saveStockOperation() {
 
   state.stock[city] = state.stock[city] || {};
   const cur = state.stock[city][pid] || 0;
-
   if (['achat', 'promo'].includes(type)) {
     state.stock[city][pid] = cur + qty;
     if (type === 'achat') {
@@ -705,23 +654,17 @@ function saveStockOperation() {
       state.transactions.unshift({ id: uid(), cat: 'achat_stock', amount: prod.buy * qty, note: `Achat ${qty}x ${prod.name} (${city})`, date: today() });
     }
   } else {
-    if (cur < qty) return toast(`Stock insuffisant à ${city} (${cur} dispo).`);
+    if (cur < qty) return toast(`Stock insuffisant à ${city} (${cur}).`);
     state.stock[city][pid] = cur - qty;
     const customAmt = Number(document.getElementById('stkAmount').value);
-    if (type === 'vente') {
-      const amt = customAmt > 0 ? customAmt : prod.sell * qty;
-      state.transactions.unshift({ id: uid(), cat: 'vente', amount: amt, note: `Vente ${qty}x ${prod.name} (${city})`, date: today() });
-    } else if (type === 'perte') {
-      const amt = customAmt >= 0 ? customAmt : prod.buy * qty;
-      state.transactions.unshift({ id: uid(), cat: 'vente', amount: amt, note: `Récup./Perte ${qty}x ${prod.name} (${city})`, date: today() });
-    } else if (type === 'downline') {
+    if (type === 'vente') state.transactions.unshift({ id: uid(), cat: 'vente', amount: customAmt > 0 ? customAmt : prod.sell * qty, note: `Vente ${qty}x ${prod.name} (${city})`, date: today() });
+    else if (type === 'perte') state.transactions.unshift({ id: uid(), cat: 'vente', amount: customAmt >= 0 ? customAmt : prod.buy * qty, note: `Récup./Perte ${qty}x ${prod.name} (${city})`, date: today() });
+    else if (type === 'downline') {
       const person = document.getElementById('stkPerson').value.trim() || 'Downline';
       state.debts.unshift({ id: uid(), kind: 'creance', person, initial: prod.buy * qty, paid: 0, due: '', note: `Produit confié : ${qty}x ${prod.name}` });
     }
   }
-  saveState();
-  render();
-  toast('Opération enregistrée.');
+  saveState(); render(); toast('Opération enregistrée.');
 }
 
 function transferStock() {
@@ -729,57 +672,37 @@ function transferStock() {
   const from = document.getElementById('trfFrom').value;
   const to = document.getElementById('trfTo').value;
   const qty = Number(document.getElementById('trfQty').value) || 0;
-  if (!pid || from === to || qty <= 0) return toast('Choisissez deux villes distinctes et une quantité valide.');
+  if (!pid || from === to || qty <= 0) return toast('Choisissez deux villes distinctes.');
   const curFrom = (state.stock[from] && state.stock[from][pid]) || 0;
-  if (curFrom < qty) return toast(`Stock insuffisant à ${from} (${curFrom}).`);
+  if (curFrom < qty) return toast(`Stock insuffisant à ${from}.`);
   state.stock[from][pid] = curFrom - qty;
   state.stock[to] = state.stock[to] || {};
   state.stock[to][pid] = (state.stock[to][pid] || 0) + qty;
-  saveState();
-  render();
-  toast(`Transféré ${qty} unité(s) de ${from} vers ${to}.`);
+  saveState(); render(); toast('Transfert effectué.');
 }
 
-// CONSEILLER IA JUGE DES DÉPENSES
 function evaluateExpense(cat, amount) {
   const cash = Math.max(0, calcCash());
   const ratio = cash > 0 ? amount / cash : 1;
   if (['vente', 'apport', 'remb_recu'].includes(cat)) return null;
-
-  if (cat === 'formation') {
-    if (ratio > 0.6) {
-      return { level: 'warn', text: `Formation lourde (${Math.round(ratio*100)}% de la caisse) : vérifiez le ROI concret sur vos ventes Longrich avant de payer.` };
-    }
-    return { level: 'ok', text: `Investissement formation pertinent : utile si elle améliore votre prospection ou le suivi de vos downlines.` };
-  }
-  if (cat === 'charge_fixe') {
-    return ratio > 0.4
-      ? { level: 'warn', text: `Charge élevée (${Math.round(ratio*100)}% de la caisse) : priorisez le réapprovisionnement rapide.` }
-      : { level: 'ok', text: `Charge opérationnelle normale pour faire tourner l'activité.` };
-  }
+  if (cat === 'formation') return { level: ratio > 0.6 ? 'warn' : '', text: ratio > 0.6 ? `Formation lourde (${Math.round(ratio*100)}% de la caisse) : vérifiez le retour attendu.` : 'Investissement formation pertinent pour votre activité.' };
+  if (cat === 'charge_fixe') return { level: ratio > 0.4 ? 'warn' : '', text: 'Charge opérationnelle.' };
   if (cat === 'perso') {
-    if (amount >= 50000 || ratio >= 0.35) {
-      return { level: 'bad', text: `Gars, tu as fait fort de trop ! Dépense plaisir très lourde (${fmt(amount)} / ${Math.round(ratio*100)}% de la caisse) : risque direct sur votre capital.` };
-    }
-    if (ratio >= 0.15) {
-      return { level: 'warn', text: `Attention : ce prélèvement personnel rogne sensiblement votre trésorerie (${Math.round(ratio*100)}%).` };
-    }
-    return { level: 'ok', text: `Prélèvement personnel modéré.` };
+    if (amount >= 50000 || ratio >= 0.35) return { level: 'bad', text: `Gars, tu as fait fort de trop ! Dépense plaisir excessive (${fmt(amount)}).` };
+    if (ratio >= 0.15) return { level: 'warn', text: `Attention : prélèvement personnel élevé (${Math.round(ratio*100)}%).` };
+    return { level: '', text: 'Prélèvement personnel modéré.' };
   }
   return null;
 }
-
 function evaluateExpensePreview() {
   const cat = document.getElementById('txCat').value;
   const amt = Number(document.getElementById('txAmount').value) || 0;
   const box = document.getElementById('expenseVerdict');
-  if (amt <= 0) { box.classList.add('hidden'); return; }
-  const ev = evaluateExpense(cat, amt);
-  if (!ev) { box.classList.add('hidden'); return; }
-  box.className = `verdict ${ev.level === 'ok' ? '' : ev.level}`;
+  const ev = amt > 0 ? evaluateExpense(cat, amt) : null;
+  if (!ev) return box.classList.add('hidden');
+  box.className = `verdict ${ev.level}`;
   box.textContent = ev.text;
 }
-
 function addTransaction() {
   const cat = document.getElementById('txCat').value;
   const amount = Number(document.getElementById('txAmount').value) || 0;
@@ -789,12 +712,9 @@ function addTransaction() {
   document.getElementById('txAmount').value = '';
   document.getElementById('txNote').value = '';
   document.getElementById('expenseVerdict').classList.add('hidden');
-  saveState();
-  render();
-  toast('Opération enregistrée.');
+  saveState(); render(); toast('Opération enregistrée.');
 }
 
-// JUSTIFICATIFS (FACTURES & CAPTURES MOBILE MONEY)
 function compressImage(file, maxDim = 900, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -805,39 +725,26 @@ function compressImage(file, maxDim = 900, quality = 0.72) {
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
-      img.onerror = reject;
-      img.src = reader.result;
+      img.onerror = reject; img.src = reader.result;
     };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
+    reader.onerror = reject; reader.readAsDataURL(file);
   });
 }
-
 async function addProof() {
   const input = document.getElementById('proofFile');
   const file = input.files[0];
-  if (!file) return toast('Choisissez une photo ou capture d’écran.');
+  if (!file) return toast('Sélectionnez une image.');
   const type = document.getElementById('proofType').value;
   const amount = Number(document.getElementById('proofAmount').value) || 0;
   const ref = document.getElementById('proofRef').value.trim();
-  try {
-    const image = await compressImage(file);
-    state.proofs.unshift({ id: uid(), type, amount, ref, date: today(), image });
-    document.getElementById('proofAmount').value = '';
-    document.getElementById('proofRef').value = '';
-    input.value = '';
-    saveState();
-    render();
-    toast('Justificatif ajouté.');
-  } catch {
-    toast('Impossible de lire cette image.');
-  }
+  const image = await compressImage(file);
+  state.proofs.unshift({ id: uid(), type, amount, ref, date: today(), image });
+  input.value = ''; document.getElementById('proofAmount').value = ''; document.getElementById('proofRef').value = '';
+  saveState(); render(); toast('Justificatif ajouté.');
 }
-
 function openProofModal(id) {
   const p = state.proofs.find(x => x.id === id);
   if (!p) return;
@@ -847,14 +754,8 @@ function openProofModal(id) {
   document.getElementById('proofModal').classList.remove('hidden');
 }
 function closeProofModal() { document.getElementById('proofModal').classList.add('hidden'); }
-function deleteProof(id) {
-  state.proofs = state.proofs.filter(x => x.id !== id);
-  saveState();
-  render();
-  toast('Justificatif supprimé.');
-}
+function deleteProof(id) { state.proofs = state.proofs.filter(x => x.id !== id); saveState(); render(); }
 
-// DETTES
 function addDebt() {
   const kind = document.getElementById('debtKind').value;
   const person = document.getElementById('debtPerson').value.trim();
@@ -863,18 +764,15 @@ function addDebt() {
   const note = document.getElementById('debtNote').value.trim();
   if (!person || initial <= 0) return toast('Nom et montant requis.');
   state.debts.unshift({ id: uid(), kind, person, initial, paid: 0, due, note });
-  document.getElementById('debtPerson').value = '';
-  document.getElementById('debtAmount').value = '';
-  saveState();
-  render();
+  document.getElementById('debtPerson').value = ''; document.getElementById('debtAmount').value = '';
+  saveState(); render();
 }
 function openPayModal(id) {
   const d = state.debts.find(x => x.id === id);
   if (!d) return;
   payingDebtId = id;
-  const rem = d.initial - d.paid;
-  document.getElementById('payInfo').textContent = `${d.person} — Reste dû : ${fmt(rem)}`;
-  document.getElementById('payAmount').value = rem;
+  document.getElementById('payInfo').textContent = `${d.person} — Reste : ${fmt(d.initial - d.paid)}`;
+  document.getElementById('payAmount').value = d.initial - d.paid;
   document.getElementById('payModal').classList.remove('hidden');
 }
 function closePayModal() { payingDebtId = null; document.getElementById('payModal').classList.add('hidden'); }
@@ -883,19 +781,10 @@ function confirmPayDebt() {
   const val = Number(document.getElementById('payAmount').value) || 0;
   if (!d || val <= 0) return;
   d.paid = Math.min(d.initial, d.paid + val);
-  state.transactions.unshift({
-    id: uid(),
-    cat: d.kind === 'dette' ? 'remb_paye' : 'remb_recu',
-    amount: val,
-    note: `${d.kind === 'dette' ? 'Remboursement' : 'Encaissement'} : ${d.person}`,
-    date: today()
-  });
-  closePayModal();
-  saveState();
-  render();
+  state.transactions.unshift({ id: uid(), cat: d.kind === 'dette' ? 'remb_paye' : 'remb_recu', amount: val, note: `${d.kind === 'dette' ? 'Remboursement' : 'Encaissement'} : ${d.person}`, date: today() });
+  closePayModal(); saveState(); render();
 }
 
-// RDV
 function addRdv() {
   const client = document.getElementById('rdvClient').value.trim();
   const date = document.getElementById('rdvDate').value;
@@ -903,49 +792,34 @@ function addRdv() {
   const topic = document.getElementById('rdvTopic').value.trim();
   if (!client || !date) return toast('Client et date requis.');
   state.rdvs.unshift({ id: uid(), client, date, city, topic, done: false });
-  document.getElementById('rdvClient').value = '';
-  document.getElementById('rdvTopic').value = '';
-  saveState();
-  render();
+  document.getElementById('rdvClient').value = ''; document.getElementById('rdvTopic').value = '';
+  saveState(); render();
 }
-function toggleRdv(id) {
-  const r = state.rdvs.find(x => x.id === id);
-  if (r) { r.done = !r.done; saveState(); render(); }
-}
+function toggleRdv(id) { const r = state.rdvs.find(x => x.id === id); if (r) { r.done = !r.done; saveState(); render(); } }
 
-// JSON IMPORT STRICT
 function exportJSON() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `longrich_backup_${today()}.json`;
-  a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `longrich_backup_${today()}.json`; a.click();
 }
 function importJSON(ev) {
-  const file = ev.target.files[0];
-  if (!file) return;
+  const file = ev.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.debts) || !parsed.config) {
-        return toast('Structure JSON invalide.');
-      }
-      state = { ...emptyState(), ...parsed, proofs: Array.isArray(parsed.proofs) ? parsed.proofs : [], pendingSync: 0 };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      render();
-      toast('Sauvegarde importée.');
-    } catch { toast('Fichier JSON illisible.'); }
+      if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.debts)) return toast('JSON invalide.');
+      state = { ...emptyState(), ...parsed, proofs: Array.isArray(parsed.proofs) ? parsed.proofs : [], pendingSync: 1 };
+      saveState(); render(); toast('Importé.');
+    } catch { toast('JSON illisible.'); }
     ev.target.value = '';
   };
   reader.readAsText(file);
 }
 function resetAll() {
-  if (!confirm('Effacer toutes les données locales ?')) return;
-  localStorage.removeItem(STORAGE_KEY);
+  if (!confirm('Effacer toutes les données de votre compte ?')) return;
   state = emptyState();
-  render();
-  toast('Espace réinitialisé.');
+  saveState(); render(); toast('Espace réinitialisé.');
 }
 
 function switchTab(name) {
@@ -955,11 +829,9 @@ function switchTab(name) {
 }
 
 function render() {
+  if (!currentUser) return;
   updateNetworkBadge();
-  document.getElementById('headerSub').textContent = state.auth.userEmail
-    ? `${esc(state.auth.name || state.auth.userEmail)} • ${esc(state.auth.userEmail)}`
-    : 'Mode local (connexion cloud à venir)';
-  document.getElementById('btnAuthOpen').textContent = state.auth.userEmail ? 'Compte' : 'Connexion';
+  document.getElementById('headerSub').textContent = `${esc(state.config.owner || currentUser.email)} • ${esc(currentUser.email)}`;
 
   const cash = calcCash();
   const perso = calcPersoTotal();
@@ -986,17 +858,16 @@ function render() {
   document.getElementById('trfProduct').innerHTML = prodOpts;
 
   document.getElementById('cityStockSummary').innerHTML = cities.map(c => {
-    const m = state.stock[c] || {};
-    const units = Object.values(m).reduce((a, b) => a + (b || 0), 0);
+    const units = Object.values(state.stock[c] || {}).reduce((a, b) => a + (b || 0), 0);
     return `<div class="row"><span class="row-title">${esc(c)}</span><span class="pill">${units} unités</span></div>`;
   }).join('');
 
   const adv = [];
   const upcomingRdvs = state.rdvs.filter(r => !r.done && r.date >= today());
-  if (upcomingRdvs.length) adv.push({ level: '', text: `📅 ${upcomingRdvs.length} RDV client(s) à venir (prochain : ${esc(upcomingRdvs[0].client)} le ${esc(upcomingRdvs[0].date)}).` });
-  if (debtsDue > 0 && cash < debtsDue) adv.push({ level: 'bad', text: `⚠️ Dettes (${fmt(debtsDue)}) > Caisse (${fmt(cash)}) : geler les dépenses plaisir.` });
-  if (state.pv.pending > 0) adv.push({ level: 'warn', text: `⭐ ${state.pv.pending} PV en attente de validation back-office.` });
-  if (!adv.length) adv.push({ level: '', text: `✅ Tout est sain. Enregistrez vos stocks, RDV, justificatifs et dépenses pour un suivi précis.` });
+  if (upcomingRdvs.length) adv.push({ level: '', text: `📅 ${upcomingRdvs.length} RDV client(s) à venir (${esc(upcomingRdvs[0].client)} le ${esc(upcomingRdvs[0].date)}).` });
+  if (debtsDue > 0 && cash < debtsDue) adv.push({ level: 'bad', text: `⚠️ Dettes (${fmt(debtsDue)}) > Caisse (${fmt(cash)}).` });
+  if (state.pv.pending > 0) adv.push({ level: 'warn', text: `⭐ ${state.pv.pending} PV en attente de validation.` });
+  if (!adv.length) adv.push({ level: '', text: '✅ Espace prêt. Saisissez vos stocks, dépenses, justificatifs et RDV.' });
   document.getElementById('advisorBox').innerHTML = adv.map(a => `<div class="verdict ${a.level}">${a.text}</div>`).join('');
 
   const sRows = [];
@@ -1011,16 +882,8 @@ function render() {
   document.getElementById('stockList').innerHTML = sRows.join('') || '<div class="empty">Aucun stock.</div>';
 
   document.getElementById('proofList').innerHTML = state.proofs.length
-    ? state.proofs.map(p => `
-        <div class="proof-card">
-          <img class="proof-thumb" src="${p.image}" alt="${esc(p.type)}" onclick="openProofModal('${p.id}')" />
-          <div class="row-title" style="margin-top:6px;">${esc(p.type)}</div>
-          <div class="row-sub">${esc(p.date)} • ${fmt(p.amount)}</div>
-          <div class="row-sub">${esc(p.ref || '')}</div>
-          <button class="sm danger" style="margin-top:6px;" onclick="deleteProof('${p.id}')">Supprimer</button>
-        </div>
-      `).join('')
-    : '<div class="empty" style="grid-column:1/-1;">Aucun justificatif enregistré.</div>';
+    ? state.proofs.map(p => `<div class="proof-card"><img class="proof-thumb" src="${p.image}" onclick="openProofModal('${p.id}')" /><div class="row-title" style="margin-top:6px;">${esc(p.type)}</div><div class="row-sub">${esc(p.date)} • ${fmt(p.amount)}</div><button class="sm danger" style="margin-top:6px;" onclick="deleteProof('${p.id}')">Supprimer</button></div>`).join('')
+    : '<div class="empty" style="grid-column:1/-1;">Aucun justificatif.</div>';
 
   document.getElementById('txList').innerHTML = state.transactions.length
     ? state.transactions.slice(0, 30).map(t => {
@@ -1031,23 +894,29 @@ function render() {
 
   const renderD = kind => {
     const list = state.debts.filter(d => d.kind === kind && (d.initial - d.paid) > 0);
-    return list.length ? list.map(d => {
-      const late = d.due && d.due < today();
-      return `<div class="row"><div><div class="row-title">${esc(d.person)} ${late ? '<span class="pill bad">En retard</span>' : ''}</div><div class="row-sub">Reste : ${fmt(d.initial - d.paid)} ${d.due ? '• ' + esc(d.due) : ''}</div></div><button class="sm" onclick="openPayModal('${d.id}')">Verser</button></div>`;
-    }).join('') : '<div class="empty">Aucun dossier.</div>';
+    return list.length ? list.map(d => `<div class="row"><div><div class="row-title">${esc(d.person)}</div><div class="row-sub">Reste : ${fmt(d.initial - d.paid)} ${d.due ? '• ' + esc(d.due) : ''}</div></div><button class="sm" onclick="openPayModal('${d.id}')">Verser</button></div>`).join('') : '<div class="empty">Aucun dossier.</div>';
   };
   document.getElementById('myDebtsList').innerHTML = renderD('dette');
   document.getElementById('myReceivablesList').innerHTML = renderD('creance');
 
   document.getElementById('rdvList').innerHTML = state.rdvs.length
-    ? state.rdvs.map(r => `<div class="row"><div><div class="row-title">${esc(r.client)} • ${esc(r.date)}</div><div class="row-sub">${esc(r.city)} — ${esc(r.topic || 'RDV client')}</div></div><button class="sm ${r.done ? 'secondary' : ''}" onclick="toggleRdv('${r.id}')">${r.done ? 'Fait' : 'Valider'}</button></div>`).join('')
-    : '<div class="empty">Aucun RDV planifié.</div>';
+    ? state.rdvs.map(r => `<div class="row"><div><div class="row-title">${esc(r.client)} • ${esc(r.date)}</div><div class="row-sub">${esc(r.city)} — ${esc(r.topic || 'RDV')}</div></div><button class="sm ${r.done ? 'secondary' : ''}" onclick="toggleRdv('${r.id}')">${r.done ? 'Fait' : 'Valider'}</button></div>`).join('')
+    : '<div class="empty">Aucun RDV.</div>';
 }
 
-window.addEventListener('online', updateNetworkBadge);
+window.addEventListener('online', () => { updateNetworkBadge(); if (currentUser) saveState(); });
 window.addEventListener('offline', updateNetworkBadge);
-loadState();
-render();
+
+(async function init() {
+  if (!sbClient) { showLoginScreen(); return; }
+  const { data: { session } } = await sbClient.auth.getSession();
+  if (session && session.user) {
+    await loadUserData(session.user);
+    showAuthenticatedApp(session.user);
+  } else {
+    showLoginScreen();
+  }
+})();
 </script>
 </body>
 </html>
