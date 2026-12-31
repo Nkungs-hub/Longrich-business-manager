@@ -3,154 +3,368 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#065f46" />
+  <meta name="theme-color" content="#064e3b" />
   <link rel="manifest" href="manifest.json" />
   <title>Longrich Business Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #065f46;
-      --primary-light: #059669;
-      --accent: #d97706;
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --danger: #dc2626;
-      --border: #e5e7eb;
-      --radius: 14px;
+      --primary-dark: #022c22;
+      --primary-light: #10b981;
+      --gold: #d97706;
+      --gold-soft: #fef3c7;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #e11d48;
+      --danger-soft: #ffe4e6;
+      --border: #e2e8f0;
+      --radius: 18px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 24px 48px -12px rgba(2, 44, 34, 0.35);
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
 
-    /* ÉCRAN D'AUTHENTIFICATION PLEIN ÉCRAN (RIEN DERRIÈRE) */
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      min-height: 100vh;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ===== ÉCRANS D'AUTHENTIFICATION & CONFIRMATION ===== */
     .auth-gate {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: linear-gradient(160deg, #064e3b 0%, #065f46 55%, #047857 100%);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.25), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(217, 119, 6, 0.18), transparent 40%),
+        linear-gradient(145deg, #022c22 0%, #064e3b 52%, #065f46 100%);
     }
+
     .auth-card {
       width: 100%;
-      max-width: 410px;
-      background: #fff;
-      border-radius: 18px;
-      padding: 24px 20px;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      animation: fadeUp 0.35s ease-out;
     }
-    .auth-brand { text-align: center; margin-bottom: 16px; }
-    .auth-brand h1 { margin: 0; font-size: 1.25rem; color: var(--primary); }
-    .auth-brand p { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      margin: 0 auto 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      box-shadow: 0 10px 20px rgba(6, 95, 70, 0.25);
+    }
+
+    .auth-brand { text-align: center; margin-bottom: 20px; }
+    .auth-brand h1 { margin: 0; font-size: 1.32rem; font-weight: 800; color: var(--primary-dark); letter-spacing: -0.02em; }
+    .auth-brand p { margin: 6px 0 0; font-size: 0.84rem; color: var(--muted); }
+
+    .verify-icon-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: 22px;
+      background: #ecfdf5;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 2rem;
+      border: 2px solid #a7f3d0;
+    }
+
+    .email-pill {
+      display: inline-block;
+      background: #f1f5f9;
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 8px 14px;
+      border-radius: 99px;
+      margin: 10px 0 14px;
+      border: 1px solid var(--border);
+      word-break: break-all;
+    }
+
+    .auth-steps {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 12px 0 18px;
+      font-size: 0.8rem;
+      color: #334155;
+      line-height: 1.55;
+    }
+    .auth-steps div { margin: 4px 0; }
+
     .auth-switch {
-      margin-top: 16px;
-      padding-top: 14px;
+      margin-top: 18px;
+      padding-top: 16px;
       border-top: 1px solid var(--border);
       text-align: center;
       font-size: 0.84rem;
       color: var(--muted);
     }
+
     .link-btn {
       background: none; border: none; color: var(--primary); font-weight: 700;
-      padding: 0 4px; width: auto; display: inline; text-decoration: underline; cursor: pointer;
-    }
-    .err-box {
-      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
-      border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; margin-top: 10px;
+      padding: 0 4px; width: auto; display: inline; cursor: pointer;
     }
 
-    /* APPLICATION (MASQUÉE TANT QUE NON CONNECTÉ) */
+    .err-box {
+      background: var(--danger-soft); border: 1px solid #fecdd3; color: #9f1239;
+      border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; margin-top: 12px; font-weight: 500;
+    }
+
+    /* ===== EN-TÊTE APPLICATION ===== */
     header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-light));
-      color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      background: linear-gradient(135deg, #022c22 0%, #065f46 70%, #059669 100%);
+      color: #fff;
+      padding: 16px 18px 22px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(2, 44, 34, 0.16);
     }
-    header h1 { margin: 0; font-size: 1rem; font-weight: 700; }
-    header .sub { font-size: 0.7rem; opacity: 0.92; }
-    .header-actions { display: flex; align-items: center; gap: 6px; }
+    header h1 { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
+    header .sub { font-size: 0.72rem; opacity: 0.85; margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
     .badge-sync {
-      background: rgba(255,255,255,0.2); padding: 4px 9px; border-radius: 99px;
-      font-size: 0.68rem; font-weight: 700; white-space: nowrap;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
     }
-    .badge-sync.offline { background: #fee2e2; color: #991b1b; }
-    main { padding: 14px; max-width: 720px; margin: 0 auto; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .badge-sync.offline { background: #ffe4e6; color: #9f1239; border-color: #fecdd3; }
+
+    /* ===== CONTENEUR & CARTES ===== */
+    main { padding: 16px; max-width: 740px; margin: -10px auto 0; position: relative; z-index: 25; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+
     .card {
-      background: var(--card); border-radius: var(--radius); padding: 14px;
-      border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-      margin-bottom: 12px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
     }
-    .kpi-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
-    .kpi-val { font-size: 1.08rem; font-weight: 800; color: var(--primary); }
+
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 15px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card.hero {
+      background: linear-gradient(135deg, #065f46, #047857);
+      color: #fff;
+      border: none;
+      box-shadow: var(--shadow-md);
+    }
+    .kpi-card.hero .kpi-label { color: rgba(255,255,255,0.82); }
+    .kpi-card.hero .kpi-val { color: #fff; }
+    .kpi-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 1.12rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .kpi-val.green { color: var(--primary); }
     .kpi-val.danger { color: var(--danger); }
-    .kpi-val.accent { color: var(--accent); }
-    h2 { font-size: 0.95rem; margin: 0 0 10px; color: var(--primary); }
-    label { display: block; font-size: 0.76rem; color: var(--muted); margin: 8px 0 4px; }
+    .kpi-val.gold { color: var(--gold); }
+
+    h2 { font-size: 0.96rem; font-weight: 800; margin: 0 0 12px; color: var(--primary-dark); letter-spacing: -0.01em; }
+    label { display: block; font-size: 0.75rem; font-weight: 600; color: #475569; margin: 10px 0 5px; }
+
     input, select, textarea {
-      width: 100%; padding: 10px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 0.9rem; background: #fff;
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      background: #f8fafc;
+      color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
     }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    }
+
     button {
-      background: var(--primary); color: #fff; border: none; border-radius: 10px;
-      padding: 10px 12px; font-size: 0.88rem; font-weight: 600; cursor: pointer; width: 100%;
+      background: linear-gradient(135deg, var(--primary), #047857);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(6, 95, 70, 0.18);
+      transition: transform 0.12s, opacity 0.15s;
     }
-    button.secondary { background: #e5e7eb; color: #111827; }
-    button.accent { background: var(--accent); }
-    button.danger { background: var(--danger); }
-    button.sm { padding: 6px 10px; font-size: 0.74rem; width: auto; }
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); }
-    .row:last-child { border-bottom: none; }
-    .row-title { font-weight: 600; font-size: 0.86rem; }
-    .row-sub { font-size: 0.72rem; color: var(--muted); }
-    .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 16px 8px; }
-    .hidden { display: none !important; }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: #e2e8f0; color: #1e293b; box-shadow: none; }
+    button.accent { background: linear-gradient(135deg, #d97706, #b45309); box-shadow: 0 4px 12px rgba(217, 119, 6, 0.2); }
+    button.danger { background: linear-gradient(135deg, #e11d48, #be123c); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.2); }
+    button.ghost-white { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.22); box-shadow: none; }
+    button.sm { padding: 7px 11px; font-size: 0.74rem; width: auto; border-radius: 10px; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .row-title { font-weight: 700; font-size: 0.86rem; color: var(--text); }
+    .row-sub { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 18px 8px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .pill.bad { background: var(--danger-soft); color: #9f1239; }
+    .pill.warn { background: var(--gold-soft); color: #92400e; }
+
+    .verdict {
+      border-left: 4px solid var(--primary-light);
+      background: #ecfdf5;
+      color: #064e3b;
+      padding: 11px 13px;
+      border-radius: 12px;
+      margin: 8px 0;
+      font-size: 0.82rem;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    .verdict.warn { border-left-color: var(--gold); background: var(--gold-soft); color: #78350f; }
+    .verdict.bad { border-left-color: var(--danger); background: var(--danger-soft); color: #881337; }
+
+    .proof-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .proof-card { border: 1px solid var(--border); border-radius: 14px; padding: 9px; background: #f8fafc; }
+    .proof-thumb { width: 100%; height: 112px; object-fit: cover; border-radius: 10px; background: #e2e8f0; cursor: pointer; display: block; }
+
+    /* ===== NAVIGATION FLOTTANTE MODERNE ===== */
     .tabs {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
-      padding: 6px 2px 10px; z-index: 30;
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      max-width: 716px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 20px;
+      display: flex;
+      justify-content: space-around;
+      padding: 7px 6px;
+      z-index: 30;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
     }
     .tab-btn {
-      background: transparent; color: var(--muted); font-size: 0.64rem; padding: 5px 2px;
-      display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      border-radius: 12px;
+      box-shadow: none;
+      width: auto;
+      flex: 1;
     }
-    .tab-btn.active { color: var(--primary); font-weight: 700; background: #ecfdf5; }
+    .tab-btn span.ico { font-size: 1.05rem; }
+    .tab-btn.active { color: var(--primary); font-weight: 800; background: #ecfdf5; }
+
+    /* ===== MODALES & TOAST ===== */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50;
-      display: flex; align-items: center; justify-content: center; padding: 16px;
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+      z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .modal {
-      background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 460px;
-      max-height: 90vh; overflow-y: auto;
+      background: #fff; border-radius: 22px; padding: 20px; width: 100%; max-width: 460px;
+      max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg);
     }
-    .pill {
-      display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.68rem;
-      font-weight: 600; background: #ecfdf5; color: var(--primary); white-space: nowrap;
-    }
-    .pill.bad { background: #fee2e2; color: #991b1b; }
-    .verdict {
-      border-left: 4px solid var(--primary); background: #f9fafb;
-      padding: 10px 12px; border-radius: 10px; margin: 8px 0; font-size: 0.82rem;
-    }
-    .verdict.warn { border-left-color: var(--accent); background: #fffbeb; }
-    .verdict.bad { border-left-color: var(--danger); background: #fef2f2; }
-    .proof-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .proof-card { border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: #fafafa; }
-    .proof-thumb { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; background: #e5e7eb; cursor: pointer; display: block; }
     .toast {
-      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
-      background: #111827; color: #fff; padding: 9px 14px; border-radius: 10px;
-      font-size: 0.8rem; z-index: 70; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px;
+      font-size: 0.8rem; font-weight: 600; z-index: 70; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
 
-<!-- ÉCRAN 1 : AUTHENTIFICATION UNIQUE (AUCUNE DONNÉE DERRIÈRE) -->
+<!-- ===== ÉCRAN 1 : CONNEXION / INSCRIPTION ===== -->
 <section id="authGate" class="auth-gate">
   <div class="auth-card">
+    <div class="auth-logo">L</div>
     <div class="auth-brand">
       <h1>Longrich Business Manager</h1>
       <p id="authSubtitle">Connectez-vous pour accéder à votre espace</p>
@@ -171,7 +385,7 @@
       <input id="authCash" type="number" min="0" value="0" />
     </div>
 
-    <button id="authActionBtn" style="margin-top:14px;" onclick="handleAuthSubmit()">Se connecter</button>
+    <button id="authActionBtn" style="margin-top:16px;" onclick="handleAuthSubmit()">Se connecter</button>
     <div id="authError" class="err-box hidden"></div>
 
     <div class="auth-switch" id="authSwitchLogin">
@@ -185,16 +399,36 @@
   </div>
 </section>
 
-<!-- ÉCRAN 2 : APPLICATION COMPLÈTE (VISIBLE APRÈS CONNEXION) -->
+<!-- ===== ÉCRAN 1 BIS : PAGE DE CONFIRMATION D'E-MAIL ===== -->
+<section id="verifyGate" class="auth-gate hidden">
+  <div class="auth-card" style="text-align:center;">
+    <div class="verify-icon-wrap">✉️</div>
+    <div class="auth-brand" style="margin-bottom:8px;">
+      <h1>Vérifiez votre boîte e-mail</h1>
+      <p>Nous venons d’envoyer un lien de confirmation sécurisé à :</p>
+    </div>
+    <div class="email-pill" id="verifyEmailDisplay">votre@email.com</div>
+    <div class="auth-steps">
+      <div><strong>1.</strong> Ouvrez votre boîte de réception (et les <em>Spams</em> si besoin).</div>
+      <div><strong>2.</strong> Cliquez sur le bouton <strong>Confirmer mon compte</strong> dans l’e-mail.</div>
+      <div><strong>3.</strong> Revenez ici pour vous connecter à votre espace.</div>
+    </div>
+    <button onclick="backToLoginFromVerify()">Aller à la page de connexion</button>
+    <button class="secondary" style="margin-top:10px;" onclick="resendConfirmationEmail()">Renvoyer l’e-mail de confirmation</button>
+    <div id="verifyError" class="err-box hidden"></div>
+  </div>
+</section>
+
+<!-- ===== ÉCRAN 2 : APPLICATION COMPLÈTE ===== -->
 <div id="appShell" class="hidden">
   <header>
     <div>
-      <h1>Longrich Business Manager</h1>
+      <h1>Longrich Manager</h1>
       <div class="sub" id="headerSub">Connecté</div>
     </div>
     <div class="header-actions">
-      <span class="badge-sync" id="syncBadge">En ligne</span>
-      <button class="sm secondary" onclick="signOutUser()">Déconnexion</button>
+      <span class="badge-sync" id="syncBadge">Cloud</span>
+      <button class="sm ghost-white" onclick="signOutUser()">Déconnexion</button>
     </div>
   </header>
 
@@ -214,8 +448,8 @@
   <div id="proofModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeProofModal()">
     <div class="modal">
       <h2 id="proofModalTitle">Justificatif</h2>
-      <div class="row-sub" id="proofModalMeta" style="margin-bottom:8px;"></div>
-      <img id="proofModalImg" src="" alt="Justificatif" style="width:100%;border-radius:10px;border:1px solid var(--border);" />
+      <div class="row-sub" id="proofModalMeta" style="margin-bottom:10px;"></div>
+      <img id="proofModalImg" src="" alt="Justificatif" style="width:100%;border-radius:12px;border:1px solid var(--border);" />
       <div class="btn-row">
         <button class="secondary" onclick="closeProofModal()">Fermer</button>
       </div>
@@ -225,20 +459,20 @@
   <main>
     <section id="tab-home">
       <div class="grid">
-        <div class="card"><div class="kpi-label">Caisse commune</div><div class="kpi-val" id="kpiCash">0 FCFA</div></div>
-        <div class="card"><div class="kpi-label">Capital commercial estimé</div><div class="kpi-val accent" id="kpiCapital">0 FCFA</div></div>
-        <div class="card"><div class="kpi-label">Prélèvements persos</div><div class="kpi-val danger" id="kpiPerso">0 FCFA</div></div>
-        <div class="card"><div class="kpi-label">Stock total (achat)</div><div class="kpi-val" id="kpiStockVal">0 FCFA</div></div>
+        <div class="kpi-card hero"><div class="kpi-label">Caisse commune</div><div class="kpi-val" id="kpiCash">0 FCFA</div></div>
+        <div class="kpi-card"><div class="kpi-label">Capital commercial</div><div class="kpi-val gold" id="kpiCapital">0 FCFA</div></div>
+        <div class="kpi-card"><div class="kpi-label">Prélèvements persos</div><div class="kpi-val danger" id="kpiPerso">0 FCFA</div></div>
+        <div class="kpi-card"><div class="kpi-label">Stock total (achat)</div><div class="kpi-val green" id="kpiStockVal">0 FCFA</div></div>
       </div>
       <div class="grid">
-        <div class="card"><div class="kpi-label">Mes dettes restantes</div><div class="kpi-val danger" id="kpiDebts">0 FCFA</div></div>
-        <div class="card"><div class="kpi-label">Créances / Downlines</div><div class="kpi-val" id="kpiReceivables">0 FCFA</div></div>
+        <div class="kpi-card"><div class="kpi-label">Mes dettes restantes</div><div class="kpi-val danger" id="kpiDebts">0 FCFA</div></div>
+        <div class="kpi-card"><div class="kpi-label">Créances / Downlines</div><div class="kpi-val green" id="kpiReceivables">0 FCFA</div></div>
       </div>
       <div class="card">
-        <h2>Suivi des PV & Validation Back-office</h2>
+        <h2>Suivi des PV & Back-office</h2>
         <div class="grid" style="margin-bottom:8px;">
-          <div><div class="kpi-label">PV Validés</div><div class="kpi-val" id="kpiPvValid">0 PV</div></div>
-          <div><div class="kpi-label">PV En attente</div><div class="kpi-val accent" id="kpiPvPending">0 PV</div></div>
+          <div><div class="kpi-label">PV Validés</div><div class="kpi-val green" id="kpiPvValid">0 PV</div></div>
+          <div><div class="kpi-label">PV En attente</div><div class="kpi-val gold" id="kpiPvPending">0 PV</div></div>
         </div>
         <div class="btn-row" style="margin-top:4px;">
           <button class="sm" onclick="validatePendingPv()">Valider les PV en attente</button>
@@ -266,7 +500,7 @@
         </select>
         <div id="customPriceWrap" class="hidden"><label>Montant encaissé (FCFA)</label><input id="stkAmount" type="number" min="0" /></div>
         <div id="downlineNameWrap" class="hidden"><label>Nom de la downline</label><input id="stkPerson" /></div>
-        <button style="margin-top:10px;" onclick="saveStockOperation()">Enregistrer l'opération</button>
+        <button style="margin-top:12px;" onclick="saveStockOperation()">Enregistrer l'opération</button>
       </div>
       <div class="card">
         <h2>Transfert inter-villes</h2>
@@ -276,7 +510,7 @@
           <div><label>Vers</label><select id="trfTo"></select></div>
         </div>
         <label>Quantité</label><input id="trfQty" type="number" min="1" value="1" />
-        <button class="secondary" style="margin-top:10px;" onclick="transferStock()">Transférer</button>
+        <button class="secondary" style="margin-top:12px;" onclick="transferStock()">Transférer</button>
       </div>
       <div class="card"><h2>État du stock</h2><div id="stockList"></div></div>
     </section>
@@ -296,7 +530,7 @@
         <label>Montant (FCFA)</label><input id="txAmount" type="number" min="0" oninput="evaluateExpensePreview()" />
         <label>Objet / Note</label><input id="txNote" />
         <div id="expenseVerdict" class="verdict hidden"></div>
-        <button style="margin-top:10px;" onclick="addTransaction()">Enregistrer l'opération</button>
+        <button style="margin-top:12px;" onclick="addTransaction()">Enregistrer l'opération</button>
       </div>
       <div class="card">
         <h2>Factures & Captures Mobile Money</h2>
@@ -311,7 +545,7 @@
           <div><label>Réf. transaction</label><input id="proofRef" /></div>
         </div>
         <label>Image</label><input id="proofFile" type="file" accept="image/*" capture="environment" />
-        <button class="accent" style="margin-top:10px;" onclick="addProof()">Ajouter le justificatif</button>
+        <button class="accent" style="margin-top:12px;" onclick="addProof()">Ajouter le justificatif</button>
         <div id="proofList" class="proof-grid" style="margin-top:12px;"></div>
       </div>
       <div class="card"><h2>Historique de caisse</h2><div id="txList"></div></div>
@@ -329,7 +563,7 @@
         <label>Montant initial (FCFA)</label><input id="debtAmount" type="number" min="0" />
         <label>Échéance</label><input id="debtDue" type="date" />
         <label>Note</label><input id="debtNote" />
-        <button style="margin-top:10px;" onclick="addDebt()">Enregistrer</button>
+        <button style="margin-top:12px;" onclick="addDebt()">Enregistrer</button>
       </div>
       <div class="card"><h2>Mes dettes en cours</h2><div id="myDebtsList"></div></div>
       <div class="card"><h2>Créances & Downlines</h2><div id="myReceivablesList"></div></div>
@@ -344,7 +578,7 @@
           <div><label>Ville</label><select id="rdvCity"></select></div>
         </div>
         <label>Objet</label><input id="rdvTopic" />
-        <button style="margin-top:10px;" onclick="addRdv()">Ajouter le RDV</button>
+        <button style="margin-top:12px;" onclick="addRdv()">Ajouter le RDV</button>
       </div>
       <div class="card"><h2>Rendez-vous</h2><div id="rdvList"></div></div>
     </section>
@@ -363,23 +597,23 @@
   </main>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="home" onclick="switchTab('home')">🏠<span>Accueil</span></button>
-    <button class="tab-btn" data-tab="stock" onclick="switchTab('stock')">📦<span>Stock</span></button>
-    <button class="tab-btn" data-tab="cash" onclick="switchTab('cash')">💰<span>Caisse</span></button>
-    <button class="tab-btn" data-tab="debts" onclick="switchTab('debts')">📋<span>Dettes</span></button>
-    <button class="tab-btn" data-tab="rdv" onclick="switchTab('rdv')">📅<span>RDV</span></button>
-    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">⚙️<span>Réglages</span></button>
+    <button class="tab-btn active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span><span>Accueil</span></button>
+    <button class="tab-btn" data-tab="stock" onclick="switchTab('stock')"><span class="ico">📦</span><span>Stock</span></button>
+    <button class="tab-btn" data-tab="cash" onclick="switchTab('cash')"><span class="ico">💰</span><span>Caisse</span></button>
+    <button class="tab-btn" data-tab="debts" onclick="switchTab('debts')"><span class="ico">📋</span><span>Dettes</span></button>
+    <button class="tab-btn" data-tab="rdv" onclick="switchTab('rdv')"><span class="ico">📅</span><span>RDV</span></button>
+    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><span class="ico">⚙️</span><span>Réglages</span></button>
   </nav>
 </div>
 
 <script>
-// REMPLACEZ UNIQUEMENT CES 2 VALEURS SI NÉCESSAIRE
 const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
 
-const STORAGE_PREFIX = 'lbm_v5_';
+const STORAGE_PREFIX = 'lbm_v6_';
 let currentUser = null;
 let authMode = 'login';
+let pendingVerifyEmail = '';
 let payingDebtId = null;
 let toastTimer = null;
 
@@ -432,12 +666,9 @@ const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 
 function showAuthError(msg) {
   const box = document.getElementById('authError');
-  box.textContent = msg;
-  box.classList.remove('hidden');
+  box.textContent = msg; box.classList.remove('hidden');
 }
-function clearAuthError() {
-  document.getElementById('authError').classList.add('hidden');
-}
+function clearAuthError() { document.getElementById('authError').classList.add('hidden'); }
 
 function setAuthMode(mode) {
   authMode = mode;
@@ -452,9 +683,43 @@ function setAuthMode(mode) {
   document.getElementById('authSwitchSignup').classList.toggle('hidden', !isSignup);
 }
 
+function showVerifyScreen(email) {
+  pendingVerifyEmail = email;
+  document.getElementById('verifyEmailDisplay').textContent = email;
+  document.getElementById('verifyError').classList.add('hidden');
+  document.getElementById('authGate').classList.add('hidden');
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('verifyGate').classList.remove('hidden');
+}
+
+function backToLoginFromVerify() {
+  document.getElementById('verifyGate').classList.add('hidden');
+  document.getElementById('authGate').classList.remove('hidden');
+  document.getElementById('authPassword').value = '';
+  setAuthMode('login');
+}
+
+async function resendConfirmationEmail() {
+  const errBox = document.getElementById('verifyError');
+  errBox.classList.add('hidden');
+  if (!sbClient || !pendingVerifyEmail) return;
+  try {
+    const { error } = await sbClient.auth.resend({
+      type: 'signup',
+      email: pendingVerifyEmail
+    });
+    if (error) throw error;
+    toast('E-mail de confirmation renvoyé.');
+  } catch (e) {
+    errBox.textContent = e.message || 'Impossible de renvoyer l’e-mail pour le moment.';
+    errBox.classList.remove('hidden');
+  }
+}
+
 function showAuthenticatedApp(user) {
   currentUser = user;
   document.getElementById('authGate').classList.add('hidden');
+  document.getElementById('verifyGate').classList.add('hidden');
   document.getElementById('appShell').classList.remove('hidden');
   render();
 }
@@ -462,6 +727,7 @@ function showAuthenticatedApp(user) {
 function showLoginScreen() {
   currentUser = null;
   document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('verifyGate').classList.add('hidden');
   document.getElementById('authGate').classList.remove('hidden');
   setAuthMode('login');
 }
@@ -474,7 +740,7 @@ async function handleAuthSubmit() {
     return showAuthError('Renseignez un e-mail valide et un mot de passe d’au moins 6 caractères.');
   }
   if (!sbClient) {
-    return showAuthError('Configuration Supabase incomplète : vérifiez SUPABASE_URL et SUPABASE_KEY (Publishable key).');
+    return showAuthError('Configuration Supabase incomplète.');
   }
 
   try {
@@ -509,10 +775,7 @@ async function handleAuthSubmit() {
         toast('Compte créé. Bienvenue !');
         showAuthenticatedApp(data.user);
       } else {
-        // Retour direct sur la page de connexion pure après inscription
-        document.getElementById('authPassword').value = '';
-        setAuthMode('login');
-        toast('Compte créé ! Connectez-vous maintenant.');
+        showVerifyScreen(email);
       }
     } else {
       const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
@@ -545,7 +808,6 @@ async function loadUserData(user) {
       return;
     }
   } catch {}
-
   const raw = localStorage.getItem(localKey);
   if (raw) {
     const parsed = JSON.parse(raw);
