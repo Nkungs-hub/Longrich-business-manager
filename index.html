@@ -288,7 +288,7 @@
       <div class="grid grid-cols-3 gap-2 mb-4">
         <button onclick="exportDataJSON()" class="py-2.5 px-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Exporter</button>
         <button onclick="document.getElementById('import-json-file').click()" class="py-2.5 px-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Importer</button>
-        <button onclick="resetAllData()" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Réinit.</button>
+        <button onclick="resetAllData()" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Zéro</button>
       </div>
       <input id="import-json-file" type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
       <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
@@ -298,37 +298,45 @@
   <script>
     const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
-    const STORAGE_PREFIX = 'lbm_v8_';
+    const STORAGE_PREFIX = 'lbm_v9_';
     const sbClient = (window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL))
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
     const INITIAL_PRODUCTS = [
-      { id: 'p1', name: 'Anti-transpirant Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 10, 'Bafoussam': 4 } },
-      { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3.0, stocks: { 'Yaoundé': 8, 'Bafoussam': 3 } },
-      { id: 'p3', name: 'Gel douche hydratant (300ml)', buy: 6600, sell: 8000, pv: 6.0, stocks: { 'Yaoundé': 5, 'Bafoussam': 2 } },
-      { id: 'p4', name: 'Savon charbon de bambou (x3)', buy: 6000, sell: 7500, pv: 6.0, stocks: { 'Yaoundé': 12, 'Bafoussam': 5 } },
-      { id: 'p5', name: 'Pâte dentifrice Thé Blanc (200g)', buy: 3600, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 15, 'Bafoussam': 6 } },
-      { id: 'p6', name: 'Vin rouge (Ondes orageuses)', buy: 25000, sell: 30000, pv: 18.0, stocks: { 'Yaoundé': 4, 'Bafoussam': 1 } },
-      { id: 'p7', name: 'Serviettes hygiéniques mixtes 2024', buy: 54000, sell: 67500, pv: 50.0, stocks: { 'Yaoundé': 2, 'Bafoussam': 1 } },
-      { id: 'p8', name: 'Gobelet Alcalin (400ml)', buy: 48000, sell: 60000, pv: 45.0, stocks: { 'Yaoundé': 2, 'Bafoussam': 1 } }
+      { id: 'p1', name: 'Anti-transpirant Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
+      { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
+      { id: 'p3', name: 'Gel douche hydratant (300ml)', buy: 6600, sell: 8000, pv: 6.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
+      { id: 'p4', name: 'Savon charbon de bambou (x3)', buy: 6000, sell: 7500, pv: 6.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
+      { id: 'p5', name: 'Pâte dentifrice Thé Blanc (200g)', buy: 3600, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
+      { id: 'p6', name: 'Vin rouge (Ondes orageuses)', buy: 25000, sell: 30000, pv: 18.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
+      { id: 'p7', name: 'Serviettes hygiéniques mixtes 2024', buy: 54000, sell: 67500, pv: 50.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
+      { id: 'p8', name: 'Gobelet Alcalin (400ml)', buy: 48000, sell: 60000, pv: 45.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } }
     ];
 
-    function getDefaultState() {
-      const d = (n) => new Date(Date.now() + n * 86400000).toISOString().split('T')[0];
+    function getZeroState(cities = ['Yaoundé', 'Bafoussam'], owner = '') {
+      const cleanCities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
+      const products = INITIAL_PRODUCTS.map(p => {
+        const stocks = {};
+        cleanCities.forEach(c => stocks[c] = 0);
+        return { ...p, stocks };
+      });
       return {
-        config: { owner: '', cities: ['Yaoundé', 'Bafoussam'] },
-        cash: 145000, personalWithdrawn: 32500, pvValidated: 210, pvPending: 38.5,
-        products: JSON.parse(JSON.stringify(INITIAL_PRODUCTS)),
-        debts: [{ id: 'd1', creditor: 'Tontine Solidaire', initial: 300000, paid: 150000, due: d(5) }],
-        receivables: [{ id: 'r1', person: 'Claire (Downline)', type: 'downline', amount: 45000, paid: 15000, due: d(7), note: 'Pâtes + Vin' }],
-        rdvs: [{ id: 'rdv1', client: 'Mme Ngo', date: d(1), city: 'Yaoundé', topic: 'Présentation Roll On & Savon', done: false }],
+        config: { owner, cities: cleanCities },
+        cash: 0,
+        personalWithdrawn: 0,
+        pvValidated: 0,
+        pvPending: 0,
+        products,
+        debts: [],
+        receivables: [],
+        rdvs: [],
         proofs: [],
-        transactions: [{ id: 't1', date: new Date().toISOString(), type: 'sale', desc: 'Vente 2x Vin rouge (Yaoundé)', amount: 60000 }],
+        transactions: [],
         pendingSync: 0
       };
     }
 
-    let state = getDefaultState(), currentUser = null, authMode = 'login', pendingVerifyEmail = '';
+    let state = getZeroState(), currentUser = null, authMode = 'login', pendingVerifyEmail = '';
     let currentTab = 'dashboard', currentOpMode = 'sale', toastTimer = null;
 
     const fmt = (n) => Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
@@ -374,9 +382,7 @@
           const cash = Number(document.getElementById('auth-cash').value) || 0;
           const { data, error } = await sbClient.auth.signUp({ email, password, options: { data: { name } } });
           if (error) throw error;
-          const init = getDefaultState();
-          init.config.owner = name;
-          init.config.cities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
+          const init = getZeroState(cities, name);
           init.cash = cash;
           if (data.session && data.user) {
             await sbClient.from('user_states').upsert({ user_id: data.user.id, payload: init, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
@@ -403,13 +409,13 @@
       try {
         const { data } = await sbClient.from('user_states').select('payload').eq('user_id', user.id).maybeSingle();
         if (data && data.payload && Object.keys(data.payload).length) {
-          state = { ...getDefaultState(), ...data.payload };
+          state = { ...getZeroState(), ...data.payload };
           localStorage.setItem(key, JSON.stringify(state));
           return;
         }
       } catch {}
       const raw = localStorage.getItem(key);
-      state = raw ? { ...getDefaultState(), ...JSON.parse(raw) } : getDefaultState();
+      state = raw ? { ...getZeroState(), ...JSON.parse(raw) } : getZeroState([], user.email);
     }
 
     async function saveState() {
@@ -448,13 +454,13 @@
       const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
       const cityVals = {};
       cities.forEach(c => cityVals[c] = 0);
-      state.products.forEach(p => {
+      (state.products || []).forEach(p => {
         const st = p.stocks || {};
         cities.forEach(c => cityVals[c] += (st[c] || 0) * p.buy);
       });
       const totalStockVal = Object.values(cityVals).reduce((a, b) => a + b, 0);
-      const totalDebts = state.debts.reduce((s, d) => s + Math.max(0, d.initial - d.paid), 0);
-      const totalReceivables = state.receivables.reduce((s, r) => s + Math.max(0, r.amount - r.paid), 0);
+      const totalDebts = (state.debts || []).reduce((s, d) => s + Math.max(0, d.initial - d.paid), 0);
+      const totalReceivables = (state.receivables || []).reduce((s, r) => s + Math.max(0, r.amount - r.paid), 0);
       const commercialCapital = state.cash + totalStockVal + totalReceivables - totalDebts;
       return { cities, cityVals, totalStockVal, totalDebts, totalReceivables, commercialCapital };
     }
@@ -549,7 +555,7 @@
           <div class="w-8 h-8 rounded-full bg-gold-500/20 text-gold-700 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
           <div class="flex-1">
             <h4 class="text-xs font-bold text-slate-900">Conseiller Intelligent</h4>
-            <p class="text-[11px] text-slate-600 mt-0.5">${esc(getSmartRecommendations()[0]?.text || 'Gestion équilibrée.')}</p>
+            <p class="text-[11px] text-slate-600 mt-0.5">${esc(getSmartRecommendations()[0]?.text || 'Espace prêt : saisissez vos opérations.')}</p>
             ${nextRdv ? `<p class="text-[10px] text-emerald-800 font-semibold mt-1">Prochain RDV : ${esc(nextRdv.client)} (${esc(nextRdv.date)})</p>` : ''}
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 self-center"></i>
@@ -580,10 +586,10 @@
             const st = p.stocks || {};
             const total = cities.reduce((s, c) => s + (st[c] || 0), 0);
             return `
-              <div class="bg-white p-3 rounded-2xl border ${total <= 2 ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200'} shadow-xs">
+              <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
                 <div class="flex justify-between items-start">
                   <div><h4 class="text-xs font-bold text-slate-900">${esc(p.name)}</h4><div class="text-[10px] text-slate-500 mt-0.5">Achat: <strong>${fmt(p.buy)}</strong> • Détail: <strong>${fmt(p.sell)}</strong> • <span class="text-gold-600 font-semibold">${p.pv} PV</span></div></div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${total <= 2 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">Total: ${total}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Total: ${total}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2 border-t border-slate-100 text-[11px]">
                   ${cities.map(c => `<div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span class="text-slate-500">${esc(c)}</span><span class="font-bold">${st[c] || 0}</span></div>`).join('')}
@@ -611,9 +617,9 @@
             ${currentOpMode === 'swap' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit reçu en échange</label><select id="op-prod-in" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${prodOpts}</select></div>` : ''}
             <div class="grid grid-cols-2 gap-2">
               <div><label class="block text-xs font-semibold text-slate-600 mb-1">Ville</label><select id="op-city" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${cityOpts}</select></div>
-              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="op-qty" type="number" min="1" value="${currentOpMode==='purchase'?11:1}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="op-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
             </div>
-            ${currentOpMode === 'purchase' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Offerts promo (0 PV)</label><input id="op-free" type="number" min="0" value="2" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
+            ${currentOpMode === 'purchase' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Offerts promo (0 PV)</label><input id="op-free" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
             <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold shadow">Valider</button>
           </form>
         </div>
@@ -628,7 +634,7 @@
             <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Ajouter le RDV</button>
           </form>
           <div class="space-y-1.5">
-            ${(state.rdvs || []).map(r => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 text-xs"><div><div class="font-bold">${esc(r.client)} • ${esc(r.date)}</div><div class="text-[10px] text-slate-500">${esc(r.city)} — ${esc(r.topic || 'RDV')}</div></div><button onclick="toggleRdv('${r.id}')" class="px-2.5 py-1 rounded-lg font-semibold ${r.done?'bg-slate-200 text-slate-600':'bg-emerald-700 text-white'}">${r.done?'Fait':'Valider'}</button></div>`).join('')}
+            ${(state.rdvs || []).length ? (state.rdvs || []).map(r => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 text-xs"><div><div class="font-bold">${esc(r.client)} • ${esc(r.date)}</div><div class="text-[10px] text-slate-500">${esc(r.city)} — ${esc(r.topic || 'RDV')}</div></div><button onclick="toggleRdv('${r.id}')" class="px-2.5 py-1 rounded-lg font-semibold ${r.done?'bg-slate-200 text-slate-600':'bg-emerald-700 text-white'}">${r.done?'Fait':'Valider'}</button></div>`).join('') : '<p class="text-xs text-slate-400 text-center py-2">Aucun rendez-vous.</p>'}
           </div>
         </div>
       `;
@@ -716,7 +722,7 @@
       const m = computeMetrics(), recs = [];
       if (m.totalDebts > 0 && state.cash < m.totalDebts) recs.push({ level: 'high', title: 'Tension de trésorerie', text: `Dettes (${fmt(m.totalDebts)}) supérieures à la caisse (${fmt(state.cash)}). Relancez vos créances (${fmt(m.totalReceivables)}).` });
       if (state.personalWithdrawn > Math.max(1, state.cash * 0.25)) recs.push({ level: 'med', title: 'Prélèvements perso élevés', text: `Vos dépenses personnelles atteignent ${fmt(state.personalWithdrawn)}.` });
-      if (!recs.length) recs.push({ level: 'good', title: 'Gestion saine', text: 'Votre trésorerie et vos stocks sont équilibrés.' });
+      if (!recs.length) recs.push({ level: 'good', title: 'Espace vierge / prêt', text: 'Aucune alerte. Ajoutez vos mouvements, stocks, dettes et RDV réels.' });
       return recs;
     }
 
@@ -778,7 +784,7 @@
       if (type === 'manual_income' || amt <= 0) return box.classList.add('hidden');
       const ratio = amt / Math.max(1, state.cash);
       box.classList.remove('hidden');
-      if (type === 'personal_expense' && (amt >= 50000 || ratio >= 0.35)) { box.className = 'p-3 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-700'; box.textContent = `Gars, tu as fait fort de trop ! Dépense plaisir excessive (${fmt(amt)}).`; }
+      if (type === 'personal_expense' && (amt >= 50000 || ratio >= 0.35)) { box.className = 'p-3 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-700'; box.textContent = `Dépense plaisir élevée (${fmt(amt)}) par rapport à votre caisse.`; }
       else { box.className = 'p-3 rounded-xl text-xs font-medium border bg-emerald-50 border-emerald-200 text-emerald-800'; box.textContent = 'Montant cohérent avec votre caisse.'; }
     }
     function handleManualCash(e) {
@@ -799,10 +805,10 @@
     function openProofModal(id) { const p = (state.proofs || []).find(x => x.id === id); if (!p) return; document.getElementById('proof-title').textContent = p.type; document.getElementById('proof-meta').textContent = `${p.date} • ${fmt(p.amount)}`; document.getElementById('proof-img').src = p.image; openModal('modal-proof'); }
     function deleteProof(id) { state.proofs = (state.proofs || []).filter(x => x.id !== id); saveState(); renderCurrentTab(); }
 
-    function renderHistoryList() { document.getElementById('history-list').innerHTML = state.transactions.slice(0, 30).map(t => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"><div><div class="font-semibold">${esc(t.desc)}</div><div class="text-[10px] text-slate-400">${new Date(t.date).toLocaleDateString('fr-FR')}</div></div><div class="font-bold ${t.amount>0?'text-emerald-700':t.amount<0?'text-rose-600':'text-slate-500'}">${t.amount>0?'+':''}${t.amount!==0?fmt(t.amount):'—'}</div></div>`).join(''); }
+    function renderHistoryList() { document.getElementById('history-list').innerHTML = state.transactions.length ? state.transactions.slice(0, 30).map(t => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"><div><div class="font-semibold">${esc(t.desc)}</div><div class="text-[10px] text-slate-400">${new Date(t.date).toLocaleDateString('fr-FR')}</div></div><div class="font-bold ${t.amount>0?'text-emerald-700':t.amount<0?'text-rose-600':'text-slate-500'}">${t.amount>0?'+':''}${t.amount!==0?fmt(t.amount):'—'}</div></div>`).join('') : '<p class="text-xs text-slate-400 text-center py-3">Aucune transaction.</p>'; }
     function exportDataJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `longrich_${todayStr()}.json`; a.click(); }
-    function importDataJSON(ev) { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = { ...getDefaultState(), ...JSON.parse(r.result) }; saveState(); closeAllModals(); renderCurrentTab(); showToast('Importé.'); } catch { showToast('JSON invalide.'); } ev.target.value = ''; }; r.readAsText(f); }
-    function resetAllData() { if (!confirm('Réinitialiser vos données ?')) return; state = getDefaultState(); saveState(); closeAllModals(); renderCurrentTab(); }
+    function importDataJSON(ev) { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = { ...getZeroState(), ...JSON.parse(r.result) }; saveState(); closeAllModals(); renderCurrentTab(); showToast('Importé.'); } catch { showToast('JSON invalide.'); } ev.target.value = ''; }; r.readAsText(f); }
+    function resetAllData() { if (!confirm('Tout remettre à zéro ?')) return; state = getZeroState(state.config?.cities || ['Yaoundé', 'Bafoussam'], state.config?.owner || ''); saveState(); closeAllModals(); renderCurrentTab(); showToast('Remis à zéro.'); }
 
     window.addEventListener('online', () => { updateSyncBadge(); if (currentUser) saveState(); });
     window.addEventListener('offline', updateSyncBadge);
