@@ -3,747 +3,815 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b6b4f" />
+  <meta name="theme-color" content="#065f46" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <title>Longrich Business Manager</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            emerald: {
+              50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
+              400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857',
+              800: '#065f46', 900: '#064e3b', 950: '#022c22',
+            },
+            gold: {
+              50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d',
+              400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --green-950: #063829;
-      --green-800: #0b6b4f;
-      --green-600: #128a67;
-      --green-50: #eefaf4;
-      --gold: #e09f1f;
-      --gold-soft: #fff9eb;
-      --rose-soft: #fdf2f4;
-      --rose-text: #c92a42;
-      --bg: #f3f5f4;
-      --surface: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --radius: 18px;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-    }
-
-    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 92px; min-height: 100vh; }
-    .hidden { display: none !important; }
-
-    /* AUTH & CONFIRMATION */
-    .auth-gate {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
-      background: linear-gradient(160deg, var(--green-950) 0%, var(--green-800) 100%);
-    }
-    .auth-card {
-      width: 100%; max-width: 410px; background: var(--surface); border-radius: 24px;
-      padding: 26px 22px; box-shadow: 0 24px 50px rgba(0,0,0,0.28);
-    }
-    .auth-brand { text-align: center; margin-bottom: 18px; }
-    .auth-logo {
-      width: 54px; height: 54px; border-radius: 16px; margin: 0 auto 12px;
-      background: var(--gold); color: var(--green-950); display: flex; align-items: center; justify-content: center;
-      font-size: 1.4rem; font-weight: 800;
-    }
-    .auth-brand h1 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--green-950); }
-    .auth-brand p { margin: 5px 0 0; font-size: 0.82rem; color: var(--muted); }
-    .email-pill {
-      display: inline-block; background: var(--bg); color: var(--green-950); font-weight: 700;
-      font-size: 0.84rem; padding: 8px 14px; border-radius: 99px; margin: 10px 0 14px; border: 1px solid var(--border);
-    }
-    .auth-steps {
-      text-align: left; background: #f8fafc; border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px 14px; margin: 12px 0 16px; font-size: 0.8rem; color: #334155; line-height: 1.55;
-    }
-    .auth-switch { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 0.83rem; color: var(--muted); }
-    .link-btn { background: none; border: none; color: var(--green-800); font-weight: 700; padding: 0 4px; width: auto; display: inline; cursor: pointer; }
-    .err-box { background: var(--rose-soft); border: 1px solid #fecdd3; color: var(--rose-text); border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; margin-top: 12px; }
-
-    /* HEADER */
-    header {
-      background: var(--green-800); color: #fff; padding: 12px 16px;
-      position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .brand-left { display: flex; align-items: center; gap: 10px; }
-    .brand-mark {
-      width: 38px; height: 38px; border-radius: 12px; background: var(--gold); color: var(--green-950);
-      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.1rem; flex-shrink: 0;
-    }
-    header h1 { margin: 0; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.02em; color: #f6c445; }
-    header .sub { font-size: 0.7rem; color: rgba(255,255,255,0.88); margin-top: 1px; }
-    .header-actions { display: flex; align-items: center; gap: 6px; }
-    .badge-sync {
-      background: rgba(255,255,255,0.16); color: #fff; padding: 5px 9px; border-radius: 99px;
-      font-size: 0.68rem; font-weight: 700; white-space: nowrap;
-    }
-    .badge-sync.offline { background: var(--rose-soft); color: var(--rose-text); }
-
-    /* LAYOUT & CARDS */
-    main { padding: 14px; max-width: 700px; margin: 0 auto; }
-    .hero-card {
-      background: linear-gradient(145deg, var(--green-950) 0%, var(--green-800) 100%);
-      color: #fff; border-radius: 22px; padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow);
-    }
-    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .hero-label { font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.82; font-weight: 700; }
-    .hero-tag { background: rgba(255,255,255,0.16); color: #f6c445; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
-    .hero-amount { font-size: 1.75rem; font-weight: 800; margin: 6px 0 14px; letter-spacing: -0.02em; }
-    .hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-top: 1px solid rgba(255,255,255,0.14); padding-top: 12px; }
-    .hero-split small { display: block; font-size: 0.72rem; opacity: 0.8; }
-    .hero-split strong { font-size: 0.96rem; font-weight: 800; }
-    .hero-split .gold-txt { color: #f6c445; }
-
-    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-    .quick-btn {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-      color: var(--text); font-size: 0.74rem; font-weight: 700; box-shadow: none; cursor: pointer;
-    }
-    .quick-ico {
-      width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      font-size: 1rem; background: var(--green-50); color: var(--green-800);
-    }
-    .quick-ico.gold { background: var(--gold-soft); color: #b45309; }
-    .quick-ico.rose { background: var(--rose-soft); color: var(--rose-text); }
-    .quick-ico.blue { background: #eff6ff; color: #1d4ed8; }
-
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .card {
-      background: var(--surface); border-radius: var(--radius); padding: 15px;
-      border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 12px;
-    }
-    .card.rose { background: var(--rose-soft); border-color: #f8d7de; }
-    .card.mint { background: var(--green-50); border-color: #ccead9; }
-    .card.advisor { background: var(--gold-soft); border-color: #f3dfb0; display: flex; gap: 12px; align-items: flex-start; }
-    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .card-title { font-size: 0.8rem; font-weight: 700; color: #374151; }
-    .card.rose .card-title { color: var(--rose-text); }
-    .card.mint .card-title { color: var(--green-800); }
-    .big-num { font-size: 1.16rem; font-weight: 800; color: var(--text); }
-    .card.rose .big-num { color: var(--rose-text); }
-    .card.mint .big-num { color: var(--green-800); }
-    .card-sub { font-size: 0.72rem; color: var(--muted); margin-top: 4px; line-height: 1.4; }
-
-    h2 { font-size: 0.94rem; font-weight: 800; margin: 0 0 10px; color: var(--green-950); }
-    label { display: block; font-size: 0.75rem; font-weight: 600; color: #475569; margin: 10px 0 4px; }
-    input, select {
-      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 12px;
-      font-size: 0.88rem; background: #f9fafb; color: var(--text);
-    }
-    input:focus, select:focus { outline: none; border-color: var(--green-600); background: #fff; }
-    button {
-      background: var(--green-800); color: #fff; border: none; border-radius: 12px;
-      padding: 11px 14px; font-size: 0.88rem; font-weight: 700; cursor: pointer; width: 100%;
-    }
-    button.secondary { background: #e5e7eb; color: #1f2937; }
-    button.accent { background: var(--gold); color: var(--green-950); }
-    button.danger { background: var(--rose-text); }
-    button.ghost { background: rgba(255,255,255,0.16); color: #fff; }
-    button.sm { padding: 6px 10px; font-size: 0.72rem; width: auto; border-radius: 9px; }
-
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
-    .row:last-child { border-bottom: none; }
-    .row-title { font-weight: 700; font-size: 0.84rem; }
-    .row-sub { font-size: 0.72rem; color: var(--muted); }
-    .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 6px; }
-    .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 0.68rem; font-weight: 700; background: var(--green-50); color: var(--green-800); }
-    .pill.bad { background: var(--rose-soft); color: var(--rose-text); }
-    .verdict { border-left: 4px solid var(--green-600); background: var(--green-50); padding: 10px 12px; border-radius: 10px; margin: 8px 0; font-size: 0.8rem; }
-    .verdict.warn { border-left-color: var(--gold); background: var(--gold-soft); }
-    .verdict.bad { border-left-color: var(--rose-text); background: var(--rose-soft); }
-    .proof-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .proof-card { border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: #fafafa; }
-    .proof-thumb { width: 100%; height: 104px; object-fit: cover; border-radius: 8px; cursor: pointer; }
-
-    /* BOTTOM NAV WITH CENTER FAB */
-    .tabs {
-      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
-      border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: flex-end;
-      padding: 6px 4px 10px; z-index: 30;
-    }
-    .tab-btn {
-      background: transparent; color: var(--muted); font-size: 0.65rem; font-weight: 600;
-      padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; width: auto; flex: 1;
-    }
-    .tab-btn.active { color: var(--green-800); font-weight: 800; }
-    .tab-fab {
-      width: 48px; height: 48px; border-radius: 99px; background: var(--green-800); color: #fff;
-      display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
-      margin-top: -20px; box-shadow: 0 8px 18px rgba(11, 107, 79, 0.35); border: 3px solid var(--surface);
-    }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .modal { background: #fff; border-radius: 20px; padding: 18px; width: 100%; max-width: 450px; max-height: 90vh; overflow-y: auto; }
-    .toast { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); background: var(--green-950); color: #fff; padding: 9px 15px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; z-index: 70; }
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem); }
+    .nav-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .modal-enter { animation: slideUp 0.22s ease-out forwards; }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
   </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
-<!-- ÉCRAN 1 : AUTHENTIFICATION -->
-<section id="authGate" class="auth-gate">
-  <div class="auth-card">
-    <div class="auth-brand">
-      <div class="auth-logo">L</div>
-      <h1>Longrich Business Manager</h1>
-      <p id="authSubtitle">Connectez-vous pour accéder à votre espace</p>
-    </div>
-    <label>Adresse e-mail</label>
-    <input id="authEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" />
-    <label>Mot de passe</label>
-    <input id="authPassword" type="password" autocomplete="current-password" placeholder="Minimum 6 caractères" />
-    <div id="signupExtra" class="hidden">
-      <label>Nom complet / Leader</label>
-      <input id="authName" placeholder="Ex : Joël Nkungni" />
-      <label>Villes de stock (séparées par des virgules)</label>
-      <input id="authCities" value="Yaoundé, Bafoussam" />
-      <label>Caisse commune de départ (FCFA)</label>
-      <input id="authCash" type="number" min="0" value="0" />
-    </div>
-    <button id="authActionBtn" style="margin-top:16px;" onclick="handleAuthSubmit()">Se connecter</button>
-    <div id="authError" class="err-box hidden"></div>
-    <div class="auth-switch" id="authSwitchLogin">
-      Pas encore de compte ? <button class="link-btn" onclick="setAuthMode('signup')">Créer un compte</button>
-    </div>
-    <div class="auth-switch hidden" id="authSwitchSignup">
-      Déjà un compte ? <button class="link-btn" onclick="setAuthMode('login')">Se connecter</button>
-    </div>
-  </div>
-</section>
-
-<!-- ÉCRAN 1 BIS : CONFIRMATION E-MAIL -->
-<section id="verifyGate" class="auth-gate hidden">
-  <div class="auth-card" style="text-align:center;">
-    <div class="auth-logo">✉️</div>
-    <div class="auth-brand" style="margin-bottom:8px;">
-      <h1>Vérifiez votre boîte e-mail</h1>
-      <p>Lien de confirmation envoyé à :</p>
-    </div>
-    <div class="email-pill" id="verifyEmailDisplay">votre@email.com</div>
-    <div class="auth-steps">
-      <div><strong>1.</strong> Ouvrez votre boîte mail (ou <em>Spams</em>).</div>
-      <div><strong>2.</strong> Cliquez sur <strong>Confirm email address</strong>.</div>
-      <div><strong>3.</strong> Revenez ici pour vous connecter.</div>
-    </div>
-    <button onclick="backToLoginFromVerify()">Retour à la connexion</button>
-    <button class="secondary" style="margin-top:10px;" onclick="resendConfirmationEmail()">Renvoyer l'e-mail</button>
-    <div id="verifyError" class="err-box hidden"></div>
-  </div>
-</section>
-
-<!-- ÉCRAN 2 : APPLICATION -->
-<div id="appShell" class="hidden">
-  <header>
-    <div class="brand-left">
-      <div class="brand-mark">L</div>
-      <div>
-        <h1>LONGRICH MANAGER</h1>
-        <div class="sub" id="headerSub">Connecté</div>
-      </div>
-    </div>
-    <div class="header-actions">
-      <span class="badge-sync" id="syncBadge">Cloud</span>
-      <button class="sm ghost" onclick="signOutUser()">Déconnexion</button>
-    </div>
-  </header>
-
-  <div id="payModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <h2>Enregistrer un versement</h2>
-      <div class="row-sub" id="payInfo"></div>
-      <label>Montant versé (FCFA)</label>
-      <input id="payAmount" type="number" min="1" />
-      <div class="btn-row">
-        <button onclick="confirmPayDebt()">Valider</button>
-        <button class="secondary" onclick="closePayModal()">Annuler</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="proofModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeProofModal()">
-    <div class="modal">
-      <h2 id="proofModalTitle">Justificatif</h2>
-      <div class="row-sub" id="proofModalMeta" style="margin-bottom:8px;"></div>
-      <img id="proofModalImg" src="" alt="Justificatif" style="width:100%;border-radius:10px;" />
-      <div class="btn-row"><button class="secondary" onclick="closeProofModal()">Fermer</button></div>
-    </div>
-  </div>
-
-  <main>
-    <!-- ACCUEIL -->
-    <section id="tab-home">
-      <div class="hero-card">
-        <div class="hero-top">
-          <span class="hero-label">Capital commercial restant</span>
-          <span class="hero-tag">Caisse Commune</span>
+  <!-- AUTHENTIFICATION -->
+  <section id="auth-gate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-gold-500/20">
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 rounded-2xl mx-auto mb-3 bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center shadow-md">
+          <i data-lucide="leaf" class="w-7 h-7 text-emerald-950"></i>
         </div>
-        <div class="hero-amount" id="kpiCapital">0 FCFA</div>
-        <div class="hero-split">
-          <div><small>Caisse disponible</small><strong id="kpiCash">0 FCFA</strong></div>
-          <div><small>Argent perso prélevé</small><strong class="gold-txt" id="kpiPerso">0 FCFA</strong></div>
-        </div>
+        <h1 class="text-lg font-extrabold text-emerald-950">LONGRICH <span class="text-gold-600">MANAGER</span></h1>
+        <p id="auth-subtitle" class="text-xs text-slate-500 mt-1">Connectez-vous pour accéder à votre espace</p>
       </div>
-
-      <div class="quick-grid">
-        <button class="quick-btn" onclick="quickAction('vente')"><span class="quick-ico">🛍️</span><span>Vente</span></button>
-        <button class="quick-btn" onclick="quickAction('achat')"><span class="quick-ico gold">🚚</span><span>Achat</span></button>
-        <button class="quick-btn" onclick="quickAction('perso')"><span class="quick-ico rose">💳</span><span>Dép. Perso</span></button>
-        <button class="quick-btn" onclick="switchTab('debts')"><span class="quick-ico blue">📄</span><span>Dettes</span></button>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head"><span class="card-title">Valeur du Stock</span><span>📦</span></div>
-          <div class="big-num" id="kpiStockVal">0 FCFA</div>
-          <div class="card-sub" id="cityStockSummary">Aucune ville</div>
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Adresse e-mail</label>
+          <input id="auth-email" type="email" required autocomplete="email" placeholder="vous@exemple.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" />
         </div>
-        <div class="card">
-          <div class="card-head"><span class="card-title">Suivi des PV</span><span>🏅</span></div>
-          <div class="big-num" id="kpiPvValid" style="color:var(--green-800);">0 PV</div>
-          <div class="row" style="padding:4px 0 0;border:none;">
-            <span class="card-sub" id="kpiPvPending" style="color:#d97706;font-weight:700;">0 en attente</span>
-            <button class="sm" onclick="validatePendingPv()">Valider</button>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Mot de passe</label>
+          <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Minimum 6 caractères" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div id="signup-extra" class="hidden space-y-3 pt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nom complet / Leader</label>
+            <input id="auth-name" placeholder="Ex : Joël Nkungni" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Villes de stock</label>
+              <input id="auth-cities" value="Yaoundé, Bafoussam" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Caisse initiale</label>
+              <input id="auth-cash" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 outline-none" />
+            </div>
           </div>
         </div>
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold shadow transition">Se connecter</button>
+      </form>
+      <div id="auth-error" class="hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+      <div class="mt-4 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+        <span id="auth-switch-text">Pas encore de compte ?</span>
+        <button type="button" onclick="toggleAuthMode()" id="auth-switch-btn" class="text-emerald-800 font-bold ml-1 hover:underline">Créer un compte</button>
       </div>
+    </div>
+  </section>
 
-      <div class="grid-2">
-        <div class="card rose">
-          <div class="card-head"><span class="card-title">Dettes à rembourser</span></div>
-          <div class="big-num" id="kpiDebts">0 FCFA</div>
-          <div class="card-sub" id="kpiDebtsCount">0 fiche(s) active(s)</div>
+  <!-- VÉRIFICATION E-MAIL -->
+  <section id="verify-gate" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl text-center">
+      <div class="w-14 h-14 rounded-2xl mx-auto mb-3 bg-emerald-100 text-emerald-800 flex items-center justify-center">
+        <i data-lucide="mail-check" class="w-7 h-7"></i>
+      </div>
+      <h1 class="text-lg font-extrabold text-emerald-950">Vérifiez votre boîte e-mail</h1>
+      <p class="text-xs text-slate-500 mt-1">Lien de confirmation envoyé à :</p>
+      <div id="verify-email-display" class="inline-block my-3 px-4 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-emerald-950"></div>
+      <div class="text-left bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1.5 mb-4">
+        <div><strong>1.</strong> Ouvrez votre boîte mail (ou <em>Spams</em>).</div>
+        <div><strong>2.</strong> Cliquez sur <strong>Confirm email address</strong>.</div>
+        <div><strong>3.</strong> Revenez ici pour vous connecter.</div>
+      </div>
+      <button onclick="backToLoginFromVerify()" class="w-full py-3 rounded-xl bg-emerald-800 text-white font-bold text-sm">Retour à la connexion</button>
+      <button onclick="resendConfirmationEmail()" class="w-full mt-2 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">Renvoyer l'e-mail</button>
+      <div id="verify-error" class="hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+    </div>
+  </section>
+
+  <!-- APPLICATION -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
+    <header class="sticky top-0 z-30 bg-emerald-900 text-white shadow-md">
+      <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center shadow-inner shrink-0">
+            <i data-lucide="leaf" class="w-5 h-5 text-emerald-950"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-bold leading-tight tracking-tight">LONGRICH <span class="text-gold-400">MANAGER</span></h1>
+            <div class="flex items-center space-x-1.5 mt-0.5">
+              <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="header-sub" class="text-[10px] font-medium text-emerald-200 truncate">Cloud</span>
+            </div>
+          </div>
         </div>
-        <div class="card mint">
-          <div class="card-head"><span class="card-title">Créances à recevoir</span></div>
-          <div class="big-num" id="kpiReceivables">0 FCFA</div>
-          <div class="card-sub">Downlines & prêts</div>
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <button onclick="openModal('modal-backup')" class="p-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 transition" title="Historique & Sauvegarde">
+            <i data-lucide="database" class="w-4 h-4 text-gold-300"></i>
+          </button>
+          <button onclick="signOutUser()" class="px-2.5 py-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-[11px] font-semibold text-emerald-100 transition">
+            Sortir
+          </button>
         </div>
       </div>
+    </header>
 
-      <div class="card advisor">
-        <div class="quick-ico gold" style="flex-shrink:0;">✨</div>
-        <div style="flex:1;">
-          <h2 style="margin-bottom:4px;">Conseiller Intelligent</h2>
-          <div id="advisorBox" class="card-sub" style="color:#374151;">Chargement...</div>
+    <main id="app-content" class="flex-1 max-w-lg w-full mx-auto px-3.5 pt-4 safe-bottom space-y-4"></main>
+
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] nav-bottom">
+      <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center space-y-1 text-emerald-700">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Accueil</span>
+        </button>
+        <button onclick="switchTab('stock')" data-tab="stock" class="nav-btn flex flex-col items-center justify-center space-y-1 text-slate-400">
+          <i data-lucide="package" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">Stock</span>
+        </button>
+        <button onclick="switchTab('operations')" data-tab="operations" class="nav-btn flex flex-col items-center justify-center space-y-1 text-slate-400">
+          <div class="w-10 h-10 -mt-5 rounded-full bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-lg flex items-center justify-center border-2 border-white">
+            <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[10px] font-medium">Opérations</span>
+        </button>
+        <button onclick="switchTab('finance')" data-tab="finance" class="nav-btn flex flex-col items-center justify-center space-y-1 text-slate-400">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">Caisse</span>
+        </button>
+        <button onclick="switchTab('advisor')" data-tab="advisor" class="nav-btn flex flex-col items-center justify-center space-y-1 text-slate-400 relative">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">Conseils</span>
+          <span id="advisor-dot" class="hidden absolute top-2.5 right-4 w-2 h-2 bg-rose-500 rounded-full"></span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs w-full px-4">
+    <div class="bg-emerald-950 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 border border-gold-500/40">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-gold-400 shrink-0"></i>
+      <span id="toast-msg">Opération enregistrée</span>
+    </div>
+  </div>
+
+  <!-- MODALES -->
+  <div id="modal-overlay" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden flex items-end justify-center" onclick="if(event.target.id==='modal-overlay')closeAllModals()">
+    <div id="modal-add-product" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">Ajouter un produit</h3>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="handleAddProduct(event)" class="space-y-3 text-sm">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nom</label><input id="prod-name" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Achat</label><input id="prod-buy" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Détail</label><input id="prod-sell" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">PV</label><input id="prod-pv" type="number" required step="0.1" min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
         </div>
-      </div>
-    </section>
+        <div id="prod-cities-wrap" class="grid grid-cols-2 gap-2"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
+      </form>
+    </div>
 
-    <!-- STOCK -->
-    <section id="tab-stock" class="hidden">
-      <div class="card">
-        <h2>Entrée / Sortie de stock</h2>
-        <label>Produit</label><select id="stkProduct"></select>
-        <label>Ville</label><select id="stkCity"></select>
-        <label>Quantité</label><input id="stkQty" type="number" min="1" value="1" />
-        <label>Type d'opération</label>
-        <select id="stkType">
-          <option value="achat">Achat Stockiste (stock + PV en attente)</option>
-          <option value="promo">Offert promo 11+2 / 11+4 (stock, 0 PV)</option>
-          <option value="vente">Vente directe (stock - encaisse +)</option>
-          <option value="perte">Vente à perte / Récupération capital</option>
-          <option value="downline">Remis en downline (créance)</option>
-          <option value="troc">Troc / Sortie</option>
-        </select>
-        <div id="customPriceWrap" class="hidden"><label>Montant encaissé (FCFA)</label><input id="stkAmount" type="number" min="0" /></div>
-        <div id="downlineNameWrap" class="hidden"><label>Nom de la downline</label><input id="stkPerson" /></div>
-        <button style="margin-top:12px;" onclick="saveStockOperation()">Enregistrer</button>
+    <div id="modal-transfer" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">Transfert Inter-villes</h3>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div class="card">
-        <h2>Transfert inter-villes</h2>
-        <label>Produit</label><select id="trfProduct"></select>
-        <div class="grid-2">
-          <div><label>De</label><select id="trfFrom"></select></div>
-          <div><label>Vers</label><select id="trfTo"></select></div>
+      <form onsubmit="handleTransferStock(event)" class="space-y-3 text-sm">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit</label><select id="tr-product" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white"></select></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">De</label><select id="tr-from" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white"></select></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Vers</label><select id="tr-to" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white"></select></div>
         </div>
-        <label>Quantité</label><input id="trfQty" type="number" min="1" value="1" />
-        <button class="secondary" style="margin-top:10px;" onclick="transferStock()">Transférer</button>
-      </div>
-      <div class="card"><h2>État du stock</h2><div id="stockList"></div></div>
-    </section>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="tr-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
+      </form>
+    </div>
 
-    <!-- OPÉRATIONS (RDV + DETTES + RÉGLAGES) -->
-    <section id="tab-ops" class="hidden">
-      <div class="card">
-        <h2>Rendez-vous clients</h2>
-        <label>Client / Prospect</label><input id="rdvClient" />
-        <div class="grid-2">
-          <div><label>Date</label><input id="rdvDate" type="date" /></div>
-          <div><label>Ville</label><select id="rdvCity"></select></div>
+    <div id="modal-cash" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">Mouvement Caisse & Juge</h3>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="handleManualCash(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Type</label>
+          <select id="cash-type" onchange="evaluateCashPreview()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+            <option value="personal_expense">Dépense personnelle / plaisir (-)</option>
+            <option value="commercial_expense">Charge commerciale / formation (-)</option>
+            <option value="manual_income">Entrée / Apport capital (+)</option>
+          </select>
         </div>
-        <label>Objet</label><input id="rdvTopic" />
-        <button style="margin-top:10px;" onclick="addRdv()">Ajouter le RDV</button>
-        <div id="rdvList" style="margin-top:10px;"></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label><input id="cash-amount" type="number" required min="50" oninput="evaluateCashPreview()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Motif</label><input id="cash-desc" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div id="cash-verdict" class="hidden p-3 rounded-xl text-xs font-medium border"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
+      </form>
+    </div>
+
+    <div id="modal-debt" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">Nouvelle dette (Emprunt)</h3>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div class="card">
-        <h2>Sauvegarde & Réinitialisation</h2>
-        <div class="btn-row">
-          <button class="accent" onclick="exportJSON()">Exporter JSON</button>
-          <button class="secondary" onclick="document.getElementById('importFile').click()">Importer JSON</button>
+      <form onsubmit="handleAddDebt(event)" class="space-y-3 text-sm">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Créancier</label><input id="debt-creditor" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant</label><input id="debt-amount" type="number" required min="100" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Échéance</label><input id="debt-due" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
         </div>
-        <input id="importFile" type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
-        <button class="danger" style="margin-top:12px;" onclick="resetAll()">Réinitialiser mon espace</button>
-      </div>
-    </section>
+        <button type="submit" class="w-full py-3 rounded-xl bg-rose-700 text-white font-semibold">Ajouter</button>
+      </form>
+    </div>
 
-    <!-- CAISSE, JUGE & JUSTIFICATIFS -->
-    <section id="tab-cash" class="hidden">
-      <div class="card">
-        <h2>Nouvelle dépense / entrée de caisse</h2>
-        <label>Catégorie</label>
-        <select id="txCat" onchange="evaluateExpensePreview()">
-          <option value="vente">Vente produit (+)</option>
-          <option value="apport">Apport / Capital (+)</option>
-          <option value="achat_stock">Achat stock (-)</option>
-          <option value="formation">Formation / Compétence business (-)</option>
-          <option value="charge_fixe">Charge opérationnelle (-)</option>
-          <option value="perso">Plaisir / Dépense personnelle (-)</option>
-        </select>
-        <label>Montant (FCFA)</label><input id="txAmount" type="number" min="0" oninput="evaluateExpensePreview()" />
-        <label>Objet / Note</label><input id="txNote" />
-        <div id="expenseVerdict" class="verdict hidden"></div>
-        <button style="margin-top:10px;" onclick="addTransaction()">Enregistrer</button>
+    <div id="modal-loan" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">Nouveau prêt extérieur</h3>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div class="card">
-        <h2>Factures & Captures Mobile Money</h2>
-        <label>Type</label>
-        <select id="proofType">
-          <option value="Facture Stockiste">Facture Stockiste</option>
-          <option value="Dépôt Mobile Money">Dépôt Mobile Money (MTN / Orange)</option>
-          <option value="Reçu / Remboursement">Reçu / Remboursement</option>
-        </select>
-        <div class="grid-2">
-          <div><label>Montant (FCFA)</label><input id="proofAmount" type="number" min="0" /></div>
-          <div><label>Réf. transaction</label><input id="proofRef" /></div>
+      <form onsubmit="handleAddLoan(event)" class="space-y-3 text-sm">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Emprunteur</label><input id="loan-person" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant</label><input id="loan-amount" type="number" required min="100" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Retour prévu</label><input id="loan-due" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
         </div>
-        <label>Image</label><input id="proofFile" type="file" accept="image/*" capture="environment" />
-        <button class="accent" style="margin-top:10px;" onclick="addProof()">Ajouter le justificatif</button>
-        <div id="proofList" class="proof-grid" style="margin-top:12px;"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
+      </form>
+    </div>
+
+    <div id="modal-repay" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="repay-title" class="text-base font-bold text-slate-900">Versement</h3>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div class="card"><h2>Historique de caisse</h2><div id="txList"></div></div>
-    </section>
+      <form onsubmit="handleRepaySubmit(event)" class="space-y-3 text-sm">
+        <input id="repay-kind" type="hidden" /><input id="repay-id" type="hidden" />
+        <p id="repay-info" class="text-xs text-slate-600 bg-slate-100 p-2.5 rounded-xl"></p>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label><input id="repay-amount" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
+      </form>
+    </div>
 
-    <!-- DETTES -->
-    <section id="tab-debts" class="hidden">
-      <div class="card">
-        <h2>Nouvelle dette ou créance</h2>
-        <label>Type</label>
-        <select id="debtKind">
-          <option value="dette">Dette que JE dois rembourser</option>
-          <option value="creance">Créance / Downline qu'ON me doit</option>
-        </select>
-        <label>Personne / créancier</label><input id="debtPerson" />
-        <label>Montant initial (FCFA)</label><input id="debtAmount" type="number" min="0" />
-        <label>Échéance</label><input id="debtDue" type="date" />
-        <label>Note</label><input id="debtNote" />
-        <button style="margin-top:10px;" onclick="addDebt()">Enregistrer</button>
+    <div id="modal-proof" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-3">
+        <div><h3 id="proof-title" class="text-base font-bold text-slate-900">Justificatif</h3><p id="proof-meta" class="text-xs text-slate-500"></p></div>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div class="card"><h2>Mes dettes en cours</h2><div id="myDebtsList"></div></div>
-      <div class="card"><h2>Créances & Downlines</h2><div id="myReceivablesList"></div></div>
-    </section>
-  </main>
+      <img id="proof-img" src="" alt="Justificatif" class="w-full rounded-2xl border border-slate-200" />
+    </div>
 
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="home" onclick="switchTab('home')"><span>🏠</span><span>Accueil</span></button>
-    <button class="tab-btn" data-tab="stock" onclick="switchTab('stock')"><span>📦</span><span>Stock</span></button>
-    <button class="tab-btn" data-tab="ops" onclick="switchTab('ops')"><span class="tab-fab">⇄</span><span>Opérations</span></button>
-    <button class="tab-btn" data-tab="cash" onclick="switchTab('cash')"><span>💳</span><span>Caisse</span></button>
-    <button class="tab-btn" data-tab="debts" onclick="switchTab('debts')"><span>✨</span><span>Conseils</span></button>
-  </nav>
-</div>
+    <div id="modal-backup" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">Sauvegarde & Historique</h3>
+        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button onclick="exportDataJSON()" class="py-2.5 px-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Exporter</button>
+        <button onclick="document.getElementById('import-json-file').click()" class="py-2.5 px-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Importer</button>
+        <button onclick="resetAllData()" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Réinit.</button>
+      </div>
+      <input id="import-json-file" type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
+      <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+    </div>
+  </div>
 
-<script>
-const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
-const STORAGE_PREFIX = 'lbm_v7_';
-let currentUser = null, authMode = 'login', pendingVerifyEmail = '', payingDebtId = null, toastTimer = null;
+  <script>
+    const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
+    const STORAGE_PREFIX = 'lbm_v8_';
+    const sbClient = (window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
-const sbClient = (window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL))
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    const INITIAL_PRODUCTS = [
+      { id: 'p1', name: 'Anti-transpirant Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 10, 'Bafoussam': 4 } },
+      { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3.0, stocks: { 'Yaoundé': 8, 'Bafoussam': 3 } },
+      { id: 'p3', name: 'Gel douche hydratant (300ml)', buy: 6600, sell: 8000, pv: 6.0, stocks: { 'Yaoundé': 5, 'Bafoussam': 2 } },
+      { id: 'p4', name: 'Savon charbon de bambou (x3)', buy: 6000, sell: 7500, pv: 6.0, stocks: { 'Yaoundé': 12, 'Bafoussam': 5 } },
+      { id: 'p5', name: 'Pâte dentifrice Thé Blanc (200g)', buy: 3600, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 15, 'Bafoussam': 6 } },
+      { id: 'p6', name: 'Vin rouge (Ondes orageuses)', buy: 25000, sell: 30000, pv: 18.0, stocks: { 'Yaoundé': 4, 'Bafoussam': 1 } },
+      { id: 'p7', name: 'Serviettes hygiéniques mixtes 2024', buy: 54000, sell: 67500, pv: 50.0, stocks: { 'Yaoundé': 2, 'Bafoussam': 1 } },
+      { id: 'p8', name: 'Gobelet Alcalin (400ml)', buy: 48000, sell: 60000, pv: 45.0, stocks: { 'Yaoundé': 2, 'Bafoussam': 1 } }
+    ];
 
-const CATALOG_2026 = [
-  { id: 'p1', name: 'Anti-transpirant / Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5 },
-  { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3 },
-  { id: 'p3', name: 'Gel douche hydratant plantes (300ml)', buy: 6600, sell: 8000, pv: 6 },
-  { id: 'p8', name: 'Savon au charbon de bambou 100g x 3', buy: 6000, sell: 7500, pv: 6 },
-  { id: 'p13', name: 'Pâte dentifrice Thé Blanc (200g)', buy: 3600, sell: 4500, pv: 3.5 },
-  { id: 'p48', name: 'Vin rouge (Ondes orageuses)', buy: 25000, sell: 30000, pv: 18 },
-  { id: 'p49', name: 'Serviettes Magnétiques mixtes 2024 (carton)', buy: 54000, sell: 67500, pv: 50 },
-  { id: 'p54', name: 'Gobelet Alcalin (400ml)', buy: 48000, sell: 60000, pv: 45 }
-];
-
-function emptyState() {
-  return { config: { owner: '', cities: ['Yaoundé', 'Bafoussam'] }, catalog: JSON.parse(JSON.stringify(CATALOG_2026)), stock: { 'Yaoundé': {}, 'Bafoussam': {} }, transactions: [], debts: [], rdvs: [], proofs: [], pv: { valid: 0, pending: 0 }, pendingSync: 0 };
-}
-let state = emptyState();
-const fmt = n => Number(n || 0).toLocaleString('fr-FR') + ' FCFA';
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const today = () => new Date().toISOString().slice(0, 10);
-const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-
-function toast(msg) {
-  let el = document.getElementById('appToast');
-  if (!el) { el = document.createElement('div'); el.id = 'appToast'; el.className = 'toast'; document.body.appendChild(el); }
-  el.textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 2500);
-}
-function showAuthError(msg) { const b = document.getElementById('authError'); b.textContent = msg; b.classList.remove('hidden'); }
-function setAuthMode(mode) {
-  authMode = mode; document.getElementById('authError').classList.add('hidden');
-  const isSignup = mode === 'signup';
-  document.getElementById('authSubtitle').textContent = isSignup ? 'Créez votre compte personnel' : 'Connectez-vous pour accéder à votre espace';
-  document.getElementById('signupExtra').classList.toggle('hidden', !isSignup);
-  document.getElementById('authActionBtn').textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
-  document.getElementById('authSwitchLogin').classList.toggle('hidden', isSignup);
-  document.getElementById('authSwitchSignup').classList.toggle('hidden', !isSignup);
-}
-function showVerifyScreen(email) {
-  pendingVerifyEmail = email; document.getElementById('verifyEmailDisplay').textContent = email;
-  document.getElementById('authGate').classList.add('hidden'); document.getElementById('appShell').classList.add('hidden'); document.getElementById('verifyGate').classList.remove('hidden');
-}
-function backToLoginFromVerify() { document.getElementById('verifyGate').classList.add('hidden'); document.getElementById('authGate').classList.remove('hidden'); setAuthMode('login'); }
-async function resendConfirmationEmail() {
-  if (!sbClient || !pendingVerifyEmail) return;
-  const { error } = await sbClient.auth.resend({ type: 'signup', email: pendingVerifyEmail });
-  if (error) { const b = document.getElementById('verifyError'); b.textContent = error.message; b.classList.remove('hidden'); } else toast('E-mail renvoyé.');
-}
-function showAuthenticatedApp(user) { currentUser = user; document.getElementById('authGate').classList.add('hidden'); document.getElementById('verifyGate').classList.add('hidden'); document.getElementById('appShell').classList.remove('hidden'); render(); }
-function showLoginScreen() { currentUser = null; document.getElementById('appShell').classList.add('hidden'); document.getElementById('verifyGate').classList.add('hidden'); document.getElementById('authGate').classList.remove('hidden'); setAuthMode('login'); }
-
-async function handleAuthSubmit() {
-  document.getElementById('authError').classList.add('hidden');
-  const email = document.getElementById('authEmail').value.trim(), password = document.getElementById('authPassword').value;
-  if (!email || password.length < 6) return showAuthError('E-mail et mot de passe (6+ car.) requis.');
-  try {
-    if (authMode === 'signup') {
-      const name = document.getElementById('authName').value.trim() || email.split('@')[0];
-      const cities = document.getElementById('authCities').value.split(',').map(s => s.trim()).filter(Boolean);
-      const startCash = Number(document.getElementById('authCash').value) || 0;
-      const { data, error } = await sbClient.auth.signUp({ email, password, options: { data: { name } } });
-      if (error) throw error;
-      const init = emptyState(); init.config.owner = name; init.config.cities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
-      init.config.cities.forEach(c => { init.stock[c] = {}; });
-      if (startCash > 0) init.transactions.unshift({ id: uid(), cat: 'apport', amount: startCash, note: 'Caisse initiale', date: today() });
-      if (data.session && data.user) {
-        await sbClient.from('user_states').upsert({ user_id: data.user.id, payload: init, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-        state = init; showAuthenticatedApp(data.user);
-      } else showVerifyScreen(email);
-    } else {
-      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      await loadUserData(data.user); showAuthenticatedApp(data.user);
-    }
-  } catch (e) { showAuthError(e.message || 'Erreur d’authentification.'); }
-}
-async function signOutUser() { if (sbClient) await sbClient.auth.signOut(); state = emptyState(); showLoginScreen(); }
-
-async function loadUserData(user) {
-  const key = STORAGE_PREFIX + user.id;
-  try {
-    const { data } = await sbClient.from('user_states').select('payload').eq('user_id', user.id).maybeSingle();
-    if (data && data.payload && Object.keys(data.payload).length) { state = { ...emptyState(), ...data.payload, proofs: data.payload.proofs || [] }; localStorage.setItem(key, JSON.stringify(state)); return; }
-  } catch {}
-  const raw = localStorage.getItem(key);
-  state = raw ? { ...emptyState(), ...JSON.parse(raw) } : emptyState();
-}
-async function saveState() {
-  if (!currentUser) return;
-  state.pendingSync += 1;
-  const key = STORAGE_PREFIX + currentUser.id;
-  try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
-  updateBadge();
-  if (sbClient && navigator.onLine) {
-    try {
-      const { error } = await sbClient.from('user_states').upsert({ user_id: currentUser.id, payload: { ...state, pendingSync: 0 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-      if (!error) { state.pendingSync = 0; localStorage.setItem(key, JSON.stringify(state)); updateBadge(); }
-    } catch {}
-  }
-}
-function updateBadge() { const b = document.getElementById('syncBadge'); b.textContent = navigator.onLine ? `Cloud (${state.pendingSync})` : `Hors ligne`; b.classList.toggle('offline', !navigator.onLine); }
-function calcCash() { return state.transactions.reduce((s, t) => s + (['vente', 'apport', 'remb_recu'].includes(t.cat) ? t.amount : -t.amount), 0); }
-function calcPerso() { return state.transactions.filter(t => t.cat === 'perso').reduce((s, t) => s + t.amount, 0); }
-function calcStockVal() {
-  let sum = 0;
-  state.config.cities.forEach(c => Object.keys(state.stock[c] || {}).forEach(pid => { const p = state.catalog.find(x => x.id === pid); if (p) sum += (state.stock[c][pid] || 0) * p.buy; }));
-  return sum;
-}
-function quickAction(mode) {
-  if (mode === 'achat') { switchTab('stock'); document.getElementById('stkType').value = 'achat'; return; }
-  switchTab('cash'); document.getElementById('txCat').value = mode; evaluateExpensePreview();
-}
-function validatePendingPv() { if (!state.pv.pending) return toast('Aucun PV en attente.'); state.pv.valid = Number((state.pv.valid + state.pv.pending).toFixed(1)); state.pv.pending = 0; saveState(); render(); toast('PV validés.'); }
-
-document.getElementById('stkType').addEventListener('change', e => {
-  document.getElementById('customPriceWrap').classList.toggle('hidden', !['vente', 'perte', 'troc'].includes(e.target.value));
-  document.getElementById('downlineNameWrap').classList.toggle('hidden', e.target.value !== 'downline');
-});
-function saveStockOperation() {
-  const pid = document.getElementById('stkProduct').value, city = document.getElementById('stkCity').value, qty = Number(document.getElementById('stkQty').value) || 0, type = document.getElementById('stkType').value;
-  const prod = state.catalog.find(p => p.id === pid);
-  if (!prod || !city || qty <= 0) return toast('Vérifiez les champs.');
-  state.stock[city] = state.stock[city] || {};
-  const cur = state.stock[city][pid] || 0;
-  if (['achat', 'promo'].includes(type)) {
-    state.stock[city][pid] = cur + qty;
-    if (type === 'achat') { state.pv.pending = Number((state.pv.pending + prod.pv * qty).toFixed(1)); state.transactions.unshift({ id: uid(), cat: 'achat_stock', amount: prod.buy * qty, note: `Achat ${qty}x ${prod.name} (${city})`, date: today() }); }
-  } else {
-    if (cur < qty) return toast(`Stock insuffisant (${cur}).`);
-    state.stock[city][pid] = cur - qty;
-    const customAmt = Number(document.getElementById('stkAmount').value);
-    if (type === 'vente') state.transactions.unshift({ id: uid(), cat: 'vente', amount: customAmt > 0 ? customAmt : prod.sell * qty, note: `Vente ${qty}x ${prod.name} (${city})`, date: today() });
-    else if (type === 'downline') state.debts.unshift({ id: uid(), kind: 'creance', person: document.getElementById('stkPerson').value.trim() || 'Downline', initial: prod.buy * qty, paid: 0, due: '', note: `Produit confié : ${qty}x ${prod.name}` });
-  }
-  saveState(); render(); toast('Enregistré.');
-}
-function transferStock() {
-  const pid = document.getElementById('trfProduct').value, from = document.getElementById('trfFrom').value, to = document.getElementById('trfTo').value, qty = Number(document.getElementById('trfQty').value) || 0;
-  if (from === to || qty <= 0) return toast('Villes ou quantité invalides.');
-  const cur = (state.stock[from] && state.stock[from][pid]) || 0;
-  if (cur < qty) return toast('Stock insuffisant.');
-  state.stock[from][pid] = cur - qty; state.stock[to] = state.stock[to] || {}; state.stock[to][pid] = (state.stock[to][pid] || 0) + qty;
-  saveState(); render(); toast('Transféré.');
-}
-function evaluateExpensePreview() {
-  const cat = document.getElementById('txCat').value, amt = Number(document.getElementById('txAmount').value) || 0, box = document.getElementById('expenseVerdict');
-  if (amt <= 0 || ['vente', 'apport'].includes(cat)) return box.classList.add('hidden');
-  const cash = Math.max(1, calcCash()), ratio = amt / cash;
-  let lvl = '', msg = 'Opération cohérente avec votre activité.';
-  if (cat === 'perso' && (amt >= 50000 || ratio >= 0.35)) { lvl = 'bad'; msg = `Gars, tu as fait fort de trop ! Dépense plaisir excessive (${fmt(amt)}).`; }
-  else if (cat === 'formation' && ratio > 0.5) { lvl = 'warn'; msg = `Formation lourde (${Math.round(ratio*100)}% de la caisse) : vérifiez le ROI.`; }
-  box.className = `verdict ${lvl}`; box.textContent = msg;
-}
-function addTransaction() {
-  const cat = document.getElementById('txCat').value, amount = Number(document.getElementById('txAmount').value) || 0, note = document.getElementById('txNote').value.trim() || cat;
-  if (amount <= 0) return toast('Montant invalide.');
-  state.transactions.unshift({ id: uid(), cat, amount, note, date: today() });
-  document.getElementById('txAmount').value = ''; document.getElementById('txNote').value = ''; document.getElementById('expenseVerdict').classList.add('hidden');
-  saveState(); render(); toast('Opération enregistrée.');
-}
-function compressImage(file) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const s = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72));
+    function getDefaultState() {
+      const d = (n) => new Date(Date.now() + n * 86400000).toISOString().split('T')[0];
+      return {
+        config: { owner: '', cities: ['Yaoundé', 'Bafoussam'] },
+        cash: 145000, personalWithdrawn: 32500, pvValidated: 210, pvPending: 38.5,
+        products: JSON.parse(JSON.stringify(INITIAL_PRODUCTS)),
+        debts: [{ id: 'd1', creditor: 'Tontine Solidaire', initial: 300000, paid: 150000, due: d(5) }],
+        receivables: [{ id: 'r1', person: 'Claire (Downline)', type: 'downline', amount: 45000, paid: 15000, due: d(7), note: 'Pâtes + Vin' }],
+        rdvs: [{ id: 'rdv1', client: 'Mme Ngo', date: d(1), city: 'Yaoundé', topic: 'Présentation Roll On & Savon', done: false }],
+        proofs: [],
+        transactions: [{ id: 't1', date: new Date().toISOString(), type: 'sale', desc: 'Vente 2x Vin rouge (Yaoundé)', amount: 60000 }],
+        pendingSync: 0
       };
-      img.onerror = rej; img.src = r.result;
-    };
-    r.onerror = rej; r.readAsDataURL(file);
-  });
-}
-async function addProof() {
-  const f = document.getElementById('proofFile').files[0]; if (!f) return toast('Choisissez une image.');
-  const image = await compressImage(f);
-  state.proofs.unshift({ id: uid(), type: document.getElementById('proofType').value, amount: Number(document.getElementById('proofAmount').value) || 0, ref: document.getElementById('proofRef').value.trim(), date: today(), image });
-  document.getElementById('proofFile').value = ''; saveState(); render(); toast('Justificatif ajouté.');
-}
-function openProofModal(id) { const p = state.proofs.find(x => x.id === id); if (!p) return; document.getElementById('proofModalTitle').textContent = p.type; document.getElementById('proofModalMeta').textContent = `${p.date} • ${fmt(p.amount)}`; document.getElementById('proofModalImg').src = p.image; document.getElementById('proofModal').classList.remove('hidden'); }
-function closeProofModal() { document.getElementById('proofModal').classList.add('hidden'); }
-function deleteProof(id) { state.proofs = state.proofs.filter(x => x.id !== id); saveState(); render(); }
-function addDebt() {
-  const person = document.getElementById('debtPerson').value.trim(), initial = Number(document.getElementById('debtAmount').value) || 0;
-  if (!person || initial <= 0) return toast('Nom et montant requis.');
-  state.debts.unshift({ id: uid(), kind: document.getElementById('debtKind').value, person, initial, paid: 0, due: document.getElementById('debtDue').value, note: document.getElementById('debtNote').value.trim() });
-  document.getElementById('debtPerson').value = ''; document.getElementById('debtAmount').value = ''; saveState(); render();
-}
-function openPayModal(id) { const d = state.debts.find(x => x.id === id); if (!d) return; payingDebtId = id; document.getElementById('payInfo').textContent = `${d.person} — Reste : ${fmt(d.initial - d.paid)}`; document.getElementById('payAmount').value = d.initial - d.paid; document.getElementById('payModal').classList.remove('hidden'); }
-function closePayModal() { payingDebtId = null; document.getElementById('payModal').classList.add('hidden'); }
-function confirmPayDebt() {
-  const d = state.debts.find(x => x.id === payingDebtId), val = Number(document.getElementById('payAmount').value) || 0;
-  if (!d || val <= 0) return;
-  d.paid = Math.min(d.initial, d.paid + val);
-  state.transactions.unshift({ id: uid(), cat: d.kind === 'dette' ? 'remb_paye' : 'remb_recu', amount: val, note: `${d.kind === 'dette' ? 'Remboursement' : 'Encaissement'} : ${d.person}`, date: today() });
-  closePayModal(); saveState(); render();
-}
-function addRdv() {
-  const client = document.getElementById('rdvClient').value.trim(), date = document.getElementById('rdvDate').value;
-  if (!client || !date) return toast('Client et date requis.');
-  state.rdvs.unshift({ id: uid(), client, date, city: document.getElementById('rdvCity').value, topic: document.getElementById('rdvTopic').value.trim(), done: false });
-  document.getElementById('rdvClient').value = ''; saveState(); render();
-}
-function toggleRdv(id) { const r = state.rdvs.find(x => x.id === id); if (r) { r.done = !r.done; saveState(); render(); } }
-function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `longrich_${today()}.json`; a.click(); }
-function importJSON(ev) {
-  const f = ev.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => { try { const p = JSON.parse(r.result); if (!Array.isArray(p.transactions)) return toast('JSON invalide.'); state = { ...emptyState(), ...p }; saveState(); render(); toast('Importé.'); } catch { toast('JSON illisible.'); } ev.target.value = ''; };
-  r.readAsText(f);
-}
-function resetAll() { if (!confirm('Effacer toutes les données ?')) return; state = emptyState(); saveState(); render(); }
-function switchTab(name) { document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden')); document.getElementById('tab-' + name).classList.remove('hidden'); document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name)); }
+    }
 
-function render() {
-  if (!currentUser) return;
-  updateBadge();
-  document.getElementById('headerSub').textContent = esc(state.config.owner || currentUser.email);
-  const cash = calcCash(), perso = calcPerso(), stockVal = calcStockVal();
-  const capital = Math.max(0, cash + stockVal - perso * 0.5);
-  const debts = state.debts.filter(d => d.kind === 'dette' && d.initial - d.paid > 0);
-  const recs = state.debts.filter(d => d.kind === 'creance' && d.initial - d.paid > 0);
-  const debtSum = debts.reduce((s, d) => s + (d.initial - d.paid), 0), recSum = recs.reduce((s, d) => s + (d.initial - d.paid), 0);
+    let state = getDefaultState(), currentUser = null, authMode = 'login', pendingVerifyEmail = '';
+    let currentTab = 'dashboard', currentOpMode = 'sale', toastTimer = null;
 
-  document.getElementById('kpiCapital').textContent = fmt(capital);
-  document.getElementById('kpiCash').textContent = fmt(cash);
-  document.getElementById('kpiPerso').textContent = fmt(perso);
-  document.getElementById('kpiStockVal').textContent = fmt(stockVal);
-  document.getElementById('kpiPvValid').textContent = `${state.pv.valid} PV`;
-  document.getElementById('kpiPvPending').textContent = `${state.pv.pending} en attente`;
-  document.getElementById('kpiDebts').textContent = fmt(debtSum);
-  document.getElementById('kpiDebtsCount').textContent = `${debts.length} fiche(s) active(s)`;
-  document.getElementById('kpiReceivables').textContent = fmt(recSum);
+    const fmt = (n) => Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const todayStr = () => new Date().toISOString().split('T')[0];
 
-  const cities = state.config.cities || ['Yaoundé', 'Bafoussam'];
-  document.getElementById('cityStockSummary').innerHTML = cities.map(c => {
-    const val = Object.keys(state.stock[c] || {}).reduce((s, pid) => { const p = state.catalog.find(x => x.id === pid); return s + (state.stock[c][pid] || 0) * (p ? p.buy : 0); }, 0);
-    return `${esc(c.slice(0,3))}: ${val.toLocaleString('fr-FR')} FCFA`;
-  }).join('<br>');
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
 
-  ['stkCity', 'trfFrom', 'trfTo', 'rdvCity'].forEach(id => document.getElementById(id).innerHTML = cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''));
-  const opts = state.catalog.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${p.pv} PV)</option>`).join('');
-  document.getElementById('stkProduct').innerHTML = opts; document.getElementById('trfProduct').innerHTML = opts;
+    function toggleAuthMode() {
+      authMode = authMode === 'login' ? 'signup' : 'login';
+      const isSignup = authMode === 'signup';
+      document.getElementById('auth-subtitle').textContent = isSignup ? 'Créez votre compte personnel' : 'Connectez-vous pour accéder à votre espace';
+      document.getElementById('signup-extra').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
+      document.getElementById('auth-switch-text').textContent = isSignup ? 'Déjà un compte ?' : 'Pas encore de compte ?';
+      document.getElementById('auth-switch-btn').textContent = isSignup ? 'Se connecter' : 'Créer un compte';
+      document.getElementById('auth-error').classList.add('hidden');
+    }
 
-  const rdvs = state.rdvs.filter(r => !r.done && r.date >= today());
-  const adv = [];
-  if (debtSum > 0 && cash < debtSum) adv.push(`Dettes (${fmt(debtSum)}) > caisse (${fmt(cash)}) : relancez vos créances (${fmt(recSum)}).`);
-  if (rdvs.length) adv.push(`${rdvs.length} RDV client à venir (prochain : ${esc(rdvs[0].client)} le ${esc(rdvs[0].date)}).`);
-  document.getElementById('advisorBox').textContent = adv.join(' ') || 'Vos indicateurs sont sains. Enregistrez vos stocks, dépenses et RDV.';
+    function showAuthError(msg) { const b = document.getElementById('auth-error'); b.textContent = msg; b.classList.remove('hidden'); }
+    function backToLoginFromVerify() { document.getElementById('verify-gate').classList.add('hidden'); document.getElementById('auth-gate').classList.remove('hidden'); }
+    async function resendConfirmationEmail() {
+      if (!sbClient || !pendingVerifyEmail) return;
+      const { error } = await sbClient.auth.resend({ type: 'signup', email: pendingVerifyEmail });
+      if (error) { const b = document.getElementById('verify-error'); b.textContent = error.message; b.classList.remove('hidden'); } else showToast('E-mail renvoyé.');
+    }
 
-  const sRows = [];
-  cities.forEach(c => Object.keys(state.stock[c] || {}).forEach(pid => { if ((state.stock[c][pid] || 0) > 0) { const p = state.catalog.find(x => x.id === pid); sRows.push(`<div class="row"><div><div class="row-title">${esc(p ? p.name : pid)}</div><div class="row-sub">${esc(c)}</div></div><span class="pill">${state.stock[c][pid]}</span></div>`); } }));
-  document.getElementById('stockList').innerHTML = sRows.join('') || '<div class="empty">Aucun stock.</div>';
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      document.getElementById('auth-error').classList.add('hidden');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      try {
+        if (authMode === 'signup') {
+          const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
+          const cities = document.getElementById('auth-cities').value.split(',').map(s => s.trim()).filter(Boolean);
+          const cash = Number(document.getElementById('auth-cash').value) || 0;
+          const { data, error } = await sbClient.auth.signUp({ email, password, options: { data: { name } } });
+          if (error) throw error;
+          const init = getDefaultState();
+          init.config.owner = name;
+          init.config.cities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
+          init.cash = cash;
+          if (data.session && data.user) {
+            await sbClient.from('user_states').upsert({ user_id: data.user.id, payload: init, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+            state = init; enterApp(data.user);
+          } else {
+            pendingVerifyEmail = email;
+            document.getElementById('verify-email-display').textContent = email;
+            document.getElementById('auth-gate').classList.add('hidden');
+            document.getElementById('verify-gate').classList.remove('hidden');
+          }
+        } else {
+          const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await loadUserData(data.user);
+          enterApp(data.user);
+        }
+      } catch (err) { showAuthError(err.message || 'Erreur de connexion.'); }
+    }
 
-  document.getElementById('proofList').innerHTML = state.proofs.length
-    ? state.proofs.map(p => `<div class="proof-card"><img class="proof-thumb" src="${p.image}" onclick="openProofModal('${p.id}')" /><div class="row-title" style="margin-top:6px;">${esc(p.type)}</div><div class="row-sub">${esc(p.date)} • ${fmt(p.amount)}</div><button class="sm danger" style="margin-top:6px;" onclick="deleteProof('${p.id}')">Supprimer</button></div>`).join('')
-    : '<div class="empty" style="grid-column:1/-1;">Aucun justificatif.</div>';
+    async function signOutUser() { if (sbClient) await sbClient.auth.signOut(); currentUser = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('auth-gate').classList.remove('hidden'); }
 
-  document.getElementById('txList').innerHTML = state.transactions.length
-    ? state.transactions.slice(0, 25).map(t => { const plus = ['vente', 'apport', 'remb_recu'].includes(t.cat); return `<div class="row"><div><div class="row-title">${esc(t.note)}</div><div class="row-sub">${esc(t.date)}</div></div><span class="pill ${plus ? '' : 'bad'}">${plus ? '+' : '-'}${fmt(t.amount)}</span></div>`; }).join('')
-    : '<div class="empty">Aucune transaction.</div>';
+    async function loadUserData(user) {
+      const key = STORAGE_PREFIX + user.id;
+      try {
+        const { data } = await sbClient.from('user_states').select('payload').eq('user_id', user.id).maybeSingle();
+        if (data && data.payload && Object.keys(data.payload).length) {
+          state = { ...getDefaultState(), ...data.payload };
+          localStorage.setItem(key, JSON.stringify(state));
+          return;
+        }
+      } catch {}
+      const raw = localStorage.getItem(key);
+      state = raw ? { ...getDefaultState(), ...JSON.parse(raw) } : getDefaultState();
+    }
 
-  const drawD = (list, elId) => {
-    document.getElementById(elId).innerHTML = list.length
-      ? list.map(d => `<div class="row"><div><div class="row-title">${esc(d.person)}</div><div class="row-sub">Reste : ${fmt(d.initial - d.paid)}</div></div><button class="sm" onclick="openPayModal('${d.id}')">Verser</button></div>`).join('')
-      : '<div class="empty">Aucun dossier.</div>';
-  };
-  drawD(debts, 'myDebtsList'); drawD(recs, 'myReceivablesList');
+    async function saveState() {
+      if (!currentUser) return;
+      state.pendingSync = (state.pendingSync || 0) + 1;
+      const key = STORAGE_PREFIX + currentUser.id;
+      try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
+      updateSyncBadge();
+      if (sbClient && navigator.onLine) {
+        try {
+          const { error } = await sbClient.from('user_states').upsert({ user_id: currentUser.id, payload: { ...state, pendingSync: 0 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+          if (!error) { state.pendingSync = 0; localStorage.setItem(key, JSON.stringify(state)); updateSyncBadge(); }
+        } catch {}
+      }
+    }
 
-  document.getElementById('rdvList').innerHTML = state.rdvs.length
-    ? state.rdvs.map(r => `<div class="row"><div><div class="row-title">${esc(r.client)} • ${esc(r.date)}</div><div class="row-sub">${esc(r.city)} — ${esc(r.topic || 'RDV')}</div></div><button class="sm ${r.done ? 'secondary' : ''}" onclick="toggleRdv('${r.id}')">${r.done ? 'Fait' : 'Valider'}</button></div>`).join('')
-    : '<div class="empty">Aucun RDV.</div>';
-}
+    function updateSyncBadge() {
+      const sub = document.getElementById('header-sub');
+      const dot = document.getElementById('sync-dot');
+      const owner = state.config?.owner || currentUser?.email || 'Cloud';
+      if (!navigator.onLine) { sub.textContent = `${owner} • Hors ligne`; dot.className = 'w-2 h-2 rounded-full bg-amber-400'; }
+      else { sub.textContent = `${owner} • Cloud (${state.pendingSync || 0})`; dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; }
+    }
 
-window.addEventListener('online', () => { updateBadge(); if (currentUser) saveState(); });
-window.addEventListener('offline', updateBadge);
-(async function init() {
-  if (!sbClient) return showLoginScreen();
-  const { data: { session } } = await sbClient.auth.getSession();
-  if (session && session.user) { await loadUserData(session.user); showAuthenticatedApp(session.user); } else showLoginScreen();
-})();
-</script>
+    function enterApp(user) {
+      currentUser = user;
+      document.getElementById('auth-gate').classList.add('hidden');
+      document.getElementById('verify-gate').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      updateSyncBadge();
+      updateAdvisorBadge();
+      renderCurrentTab();
+    }
+
+    function computeMetrics() {
+      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
+      const cityVals = {};
+      cities.forEach(c => cityVals[c] = 0);
+      state.products.forEach(p => {
+        const st = p.stocks || {};
+        cities.forEach(c => cityVals[c] += (st[c] || 0) * p.buy);
+      });
+      const totalStockVal = Object.values(cityVals).reduce((a, b) => a + b, 0);
+      const totalDebts = state.debts.reduce((s, d) => s + Math.max(0, d.initial - d.paid), 0);
+      const totalReceivables = state.receivables.reduce((s, r) => s + Math.max(0, r.amount - r.paid), 0);
+      const commercialCapital = state.cash + totalStockVal + totalReceivables - totalDebts;
+      return { cities, cityVals, totalStockVal, totalDebts, totalReceivables, commercialCapital };
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-700', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentTab() {
+      if (!currentUser) return;
+      const el = document.getElementById('app-content');
+      if (currentTab === 'dashboard') renderDashboard(el);
+      else if (currentTab === 'stock') renderStock(el);
+      else if (currentTab === 'operations') renderOperations(el);
+      else if (currentTab === 'finance') renderFinance(el);
+      else if (currentTab === 'advisor') renderAdvisor(el);
+      lucide.createIcons();
+    }
+
+    function renderDashboard(el) {
+      const m = computeMetrics();
+      const nextRdv = (state.rdvs || []).find(r => !r.done);
+      el.innerHTML = `
+        <div class="rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 text-white p-4 shadow-lg border border-gold-500/30">
+          <div class="flex justify-between items-start mb-1">
+            <span class="text-[11px] font-medium text-emerald-200 uppercase tracking-wider">Capital Commercial Restant</span>
+            <span class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 text-[10px] font-semibold">Caisse Commune</span>
+          </div>
+          <div class="text-2xl font-extrabold tracking-tight mb-3">${fmt(m.commercialCapital)}</div>
+          <div class="grid grid-cols-2 gap-2 pt-3 border-t border-emerald-700/60">
+            <div><span class="text-[10px] text-emerald-300 block">Caisse disponible</span><span class="text-sm font-bold">${fmt(state.cash)}</span></div>
+            <div><span class="text-[10px] text-emerald-300 block">Argent perso prélevé</span><span class="text-sm font-bold text-gold-300">${fmt(state.personalWithdrawn)}</span></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="currentOpMode='sale'; switchTab('operations')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
+            <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div>
+            <span class="text-[10px] font-semibold text-slate-700">Vente</span>
+          </button>
+          <button onclick="currentOpMode='purchase'; switchTab('operations')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
+            <div class="w-8 h-8 rounded-full bg-gold-100 text-gold-700 flex items-center justify-center"><i data-lucide="truck" class="w-4 h-4"></i></div>
+            <span class="text-[10px] font-semibold text-slate-700">Achat</span>
+          </button>
+          <button onclick="openModal('modal-cash')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
+            <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center"><i data-lucide="wallet-cards" class="w-4 h-4"></i></div>
+            <span class="text-[10px] font-semibold text-slate-700">Dép. Perso</span>
+          </button>
+          <button onclick="switchTab('finance')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center"><i data-lucide="hand-coins" class="w-4 h-4"></i></div>
+            <span class="text-[10px] font-semibold text-slate-700">Dettes</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] font-semibold text-slate-500">Valeur du Stock</span><i data-lucide="boxes" class="w-4 h-4 text-emerald-600"></i></div>
+            <div class="text-base font-bold text-slate-900">${fmt(m.totalStockVal)}</div>
+            <div class="text-[10px] text-slate-500 mt-1">${m.cities.map(c => `${esc(c.slice(0,3))}: ${fmt(m.cityVals[c])}`).join('<br>')}</div>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] font-semibold text-slate-500">Suivi des PV</span><i data-lucide="award" class="w-4 h-4 text-gold-500"></i></div>
+            <div class="text-base font-bold text-emerald-800">${Number(state.pvValidated).toFixed(1)} PV</div>
+            <div class="flex items-center justify-between mt-1">
+              <span class="text-[10px] text-amber-600 font-medium">${Number(state.pvPending).toFixed(1)} en attente</span>
+              ${state.pvPending > 0 ? `<button onclick="validateAllPV()" class="text-[9px] bg-emerald-700 text-white px-2 py-0.5 rounded font-semibold">Valider</button>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div onclick="switchTab('finance')" class="bg-rose-50/70 p-3.5 rounded-2xl border border-rose-200/80 cursor-pointer">
+            <span class="text-[11px] font-semibold text-rose-700 block">Dettes à rembourser</span>
+            <div class="text-base font-extrabold text-rose-900 mt-0.5">${fmt(m.totalDebts)}</div>
+            <span class="text-[10px] text-rose-600">${state.debts.length} fiche(s) active(s)</span>
+          </div>
+          <div onclick="switchTab('finance')" class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 cursor-pointer">
+            <span class="text-[11px] font-semibold text-emerald-700 block">Créances à recevoir</span>
+            <div class="text-base font-extrabold text-emerald-900 mt-0.5">${fmt(m.totalReceivables)}</div>
+            <span class="text-[10px] text-emerald-600">Downlines & prêts</span>
+          </div>
+        </div>
+
+        <div onclick="switchTab('advisor')" class="bg-gradient-to-r from-amber-50 to-gold-50 border border-gold-200 rounded-2xl p-3.5 flex items-start space-x-3 cursor-pointer">
+          <div class="w-8 h-8 rounded-full bg-gold-500/20 text-gold-700 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+          <div class="flex-1">
+            <h4 class="text-xs font-bold text-slate-900">Conseiller Intelligent</h4>
+            <p class="text-[11px] text-slate-600 mt-0.5">${esc(getSmartRecommendations()[0]?.text || 'Gestion équilibrée.')}</p>
+            ${nextRdv ? `<p class="text-[10px] text-emerald-800 font-semibold mt-1">Prochain RDV : ${esc(nextRdv.client)} (${esc(nextRdv.date)})</p>` : ''}
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 self-center"></i>
+        </div>
+      `;
+    }
+
+    function validateAllPV() {
+      const added = state.pvPending;
+      state.pvValidated = Number((state.pvValidated + added).toFixed(1));
+      state.pvPending = 0;
+      addTx('purchase', `Validation PV : +${added.toFixed(1)} PV`, 0);
+      saveState(); showToast(`${added.toFixed(1)} PV validés.`); renderCurrentTab();
+    }
+
+    function renderStock(el) {
+      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
+      el.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div><h2 class="text-base font-bold text-slate-900">Catalogue & Stocks</h2><p class="text-[11px] text-slate-500">${esc(cities.join(' • '))}</p></div>
+          <div class="flex space-x-1.5">
+            <button onclick="openTransferModal()" class="p-2 rounded-xl bg-slate-200 text-slate-700"><i data-lucide="arrow-right-left" class="w-4 h-4"></i></button>
+            <button onclick="openAddProductModal()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold flex items-center space-x-1"><i data-lucide="plus" class="w-4 h-4"></i><span>Produit</span></button>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          ${state.products.map(p => {
+            const st = p.stocks || {};
+            const total = cities.reduce((s, c) => s + (st[c] || 0), 0);
+            return `
+              <div class="bg-white p-3 rounded-2xl border ${total <= 2 ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200'} shadow-xs">
+                <div class="flex justify-between items-start">
+                  <div><h4 class="text-xs font-bold text-slate-900">${esc(p.name)}</h4><div class="text-[10px] text-slate-500 mt-0.5">Achat: <strong>${fmt(p.buy)}</strong> • Détail: <strong>${fmt(p.sell)}</strong> • <span class="text-gold-600 font-semibold">${p.pv} PV</span></div></div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${total <= 2 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">Total: ${total}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2 border-t border-slate-100 text-[11px]">
+                  ${cities.map(c => `<div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span class="text-slate-500">${esc(c)}</span><span class="font-bold">${st[c] || 0}</span></div>`).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderOperations(el) {
+      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
+      const cityOpts = cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      const prodOpts = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+      el.innerHTML = `
+        <h2 class="text-base font-bold text-slate-900">Opérations & RDV</h2>
+        <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-xl text-[11px] font-semibold">
+          ${[['sale','Vente'],['purchase','Achat'],['swap','Troc'],['downline','Downline']].map(([k,l]) => `<button onclick="currentOpMode='${k}'; renderCurrentTab()" class="py-2 rounded-lg ${currentOpMode===k?'bg-white text-emerald-800 shadow-xs':'text-slate-600'}">${l}</button>`).join('')}
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs text-sm">
+          <form onsubmit="handleOperationSubmit(event)" class="space-y-3">
+            ${currentOpMode === 'downline' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Nom downline</label><input id="op-person" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit</label><select id="op-prod" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${prodOpts}</select></div>
+            ${currentOpMode === 'swap' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit reçu en échange</label><select id="op-prod-in" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${prodOpts}</select></div>` : ''}
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Ville</label><select id="op-city" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${cityOpts}</select></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="op-qty" type="number" min="1" value="${currentOpMode==='purchase'?11:1}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+            </div>
+            ${currentOpMode === 'purchase' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Offerts promo (0 PV)</label><input id="op-free" type="number" min="0" value="2" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
+            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold shadow">Valider</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs text-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Rendez-vous clients</h3>
+          <form onsubmit="handleAddRdv(event)" class="grid grid-cols-2 gap-2">
+            <input id="rdv-client" required placeholder="Client / Prospect" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            <input id="rdv-date" type="date" required value="${todayStr()}" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            <select id="rdv-city" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">${cityOpts}</select>
+            <input id="rdv-topic" placeholder="Objet" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Ajouter le RDV</button>
+          </form>
+          <div class="space-y-1.5">
+            ${(state.rdvs || []).map(r => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 text-xs"><div><div class="font-bold">${esc(r.client)} • ${esc(r.date)}</div><div class="text-[10px] text-slate-500">${esc(r.city)} — ${esc(r.topic || 'RDV')}</div></div><button onclick="toggleRdv('${r.id}')" class="px-2.5 py-1 rounded-lg font-semibold ${r.done?'bg-slate-200 text-slate-600':'bg-emerald-700 text-white'}">${r.done?'Fait':'Valider'}</button></div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleOperationSubmit(e) {
+      e.preventDefault();
+      const prod = state.products.find(p => p.id === document.getElementById('op-prod').value);
+      const city = document.getElementById('op-city').value;
+      const qty = parseInt(document.getElementById('op-qty').value) || 1;
+      prod.stocks = prod.stocks || {};
+      const cur = prod.stocks[city] || 0;
+      if (currentOpMode === 'purchase') {
+        const free = parseInt(document.getElementById('op-free').value) || 0;
+        prod.stocks[city] = cur + qty + free;
+        state.cash -= prod.buy * qty;
+        state.pvPending = Number((state.pvPending + prod.pv * qty).toFixed(1));
+        addTx('purchase', `Achat ${qty}x ${prod.name} (+${free} offerts)`, -(prod.buy * qty));
+      } else if (currentOpMode === 'sale') {
+        if (cur < qty) return showToast('Stock insuffisant.');
+        prod.stocks[city] = cur - qty;
+        state.cash += prod.sell * qty;
+        addTx('sale', `Vente ${qty}x ${prod.name} (${city})`, prod.sell * qty);
+      } else if (currentOpMode === 'swap') {
+        if (cur < qty) return showToast('Stock insuffisant.');
+        const pIn = state.products.find(p => p.id === document.getElementById('op-prod-in').value);
+        pIn.stocks = pIn.stocks || {};
+        prod.stocks[city] = cur - qty;
+        pIn.stocks[city] = (pIn.stocks[city] || 0) + qty;
+        addTx('transfer', `Troc ${qty}x ${prod.name} ↔ ${pIn.name}`, 0);
+      } else {
+        if (cur < qty) return showToast('Stock insuffisant.');
+        prod.stocks[city] = cur - qty;
+        const person = document.getElementById('op-person').value.trim() || 'Downline';
+        state.receivables.unshift({ id: 'r_' + Date.now(), person: `${person} (Downline)`, type: 'downline', amount: prod.buy * qty, paid: 0, due: todayStr(), note: `${qty}x ${prod.name}` });
+        addTx('sale', `Remise Downline ${person} : ${qty}x ${prod.name}`, 0);
+      }
+      saveState(); showToast('Opération enregistrée.'); switchTab('dashboard');
+    }
+
+    function handleAddRdv(e) {
+      e.preventDefault();
+      state.rdvs = state.rdvs || [];
+      state.rdvs.unshift({ id: 'rdv_' + Date.now(), client: document.getElementById('rdv-client').value.trim(), date: document.getElementById('rdv-date').value, city: document.getElementById('rdv-city').value, topic: document.getElementById('rdv-topic').value.trim(), done: false });
+      saveState(); showToast('RDV ajouté.'); renderCurrentTab();
+    }
+    function toggleRdv(id) { const r = (state.rdvs || []).find(x => x.id === id); if (r) { r.done = !r.done; saveState(); renderCurrentTab(); } }
+
+    function renderFinance(el) {
+      el.innerHTML = `
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
+          <div class="flex justify-between items-center mb-2"><h2 class="text-sm font-bold">Caisse Commune</h2><button onclick="openModal('modal-cash')" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold">+ Mouvement</button></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-emerald-50 p-2.5 rounded-xl"><span class="text-[10px] text-emerald-700 font-semibold block">Solde</span><span class="text-base font-extrabold text-emerald-900">${fmt(state.cash)}</span></div>
+            <div class="bg-amber-50 p-2.5 rounded-xl"><span class="text-[10px] text-amber-700 font-semibold block">Prélèvements perso</span><span class="text-base font-extrabold text-amber-900">${fmt(state.personalWithdrawn)}</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex justify-between items-center"><h3 class="text-xs font-bold uppercase text-rose-700">Dettes</h3><button onclick="openModal('modal-debt')" class="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">+ Emprunt</button></div>
+          ${state.debts.map(d => { const rem = Math.max(0, d.initial - d.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(d.creditor)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-rose-700">${fmt(rem)}</strong> • ${esc(d.due)}</div></div>${rem>0?`<button onclick="openRepayModal('debt','${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Rembourser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400 text-center py-2">Aucune dette.</p>'}
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex justify-between items-center"><h3 class="text-xs font-bold uppercase text-emerald-700">Créances</h3><button onclick="openModal('modal-loan')" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">+ Prêt ext.</button></div>
+          ${state.receivables.map(r => { const rem = Math.max(0, r.amount - r.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(r.person)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-emerald-700">${fmt(rem)}</strong></div></div>${rem>0?`<button onclick="openRepayModal('receivable','${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Encaisser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400 text-center py-2">Aucune créance.</p>'}
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <h3 class="text-sm font-bold">Factures & Captures Mobile Money</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="proof-type" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"><option>Facture Stockiste</option><option>Dépôt Mobile Money</option><option>Reçu</option></select>
+            <input id="proof-amount" type="number" min="0" placeholder="Montant" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            <input id="proof-file" type="file" accept="image/*" capture="environment" class="col-span-2 text-xs" />
+            <button onclick="addProof()" class="col-span-2 py-2.5 rounded-xl bg-gold-500 text-emerald-950 font-bold text-xs">Ajouter le justificatif</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${(state.proofs || []).map(p => `<div class="border border-slate-200 rounded-xl p-2 bg-slate-50"><img src="${p.image}" onclick="openProofModal('${p.id}')" class="w-full h-24 object-cover rounded-lg cursor-pointer" /><div class="text-[11px] font-bold mt-1.5">${esc(p.type)}</div><div class="text-[10px] text-slate-500">${esc(p.date)} • ${fmt(p.amount)}</div><button onclick="deleteProof('${p.id}')" class="mt-1.5 text-[10px] text-rose-600 font-semibold">Supprimer</button></div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function getSmartRecommendations() {
+      const m = computeMetrics(), recs = [];
+      if (m.totalDebts > 0 && state.cash < m.totalDebts) recs.push({ level: 'high', title: 'Tension de trésorerie', text: `Dettes (${fmt(m.totalDebts)}) supérieures à la caisse (${fmt(state.cash)}). Relancez vos créances (${fmt(m.totalReceivables)}).` });
+      if (state.personalWithdrawn > Math.max(1, state.cash * 0.25)) recs.push({ level: 'med', title: 'Prélèvements perso élevés', text: `Vos dépenses personnelles atteignent ${fmt(state.personalWithdrawn)}.` });
+      if (!recs.length) recs.push({ level: 'good', title: 'Gestion saine', text: 'Votre trésorerie et vos stocks sont équilibrés.' });
+      return recs;
+    }
+
+    function updateAdvisorBadge() {
+      const dot = document.getElementById('advisor-dot');
+      if (dot) dot.classList.toggle('hidden', !getSmartRecommendations().some(r => r.level === 'high'));
+    }
+
+    function renderAdvisor(el) {
+      const m = computeMetrics(), recs = getSmartRecommendations();
+      el.innerHTML = `
+        <h2 class="text-base font-bold text-slate-900">Conseiller Intelligent</h2>
+        <div class="space-y-2.5">${recs.map(r => `<div class="p-3.5 rounded-2xl border ${r.level==='high'?'bg-rose-50 border-rose-200':r.level==='med'?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'}"><h4 class="text-xs font-bold">${esc(r.title)}</h4><p class="text-[11px] text-slate-700 mt-0.5">${esc(r.text)}</p></div>`).join('')}</div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-xs">
+          <div class="flex justify-between"><span>Caisse</span><strong>${fmt(state.cash)}</strong></div>
+          <div class="flex justify-between"><span>Stock</span><strong>${fmt(m.totalStockVal)}</strong></div>
+          <div class="flex justify-between"><span>Dettes</span><strong class="text-rose-700">${fmt(m.totalDebts)}</strong></div>
+          <div class="flex justify-between"><span>Créances</span><strong class="text-emerald-700">${fmt(m.totalReceivables)}</strong></div>
+        </div>
+      `;
+    }
+
+    function addTx(type, desc, amount) { state.transactions.unshift({ id: 'tx_' + Date.now(), date: new Date().toISOString(), type, desc, amount }); }
+    function openModal(id) { document.getElementById('modal-overlay').classList.remove('hidden'); document.querySelectorAll('.modal-panel').forEach(p => p.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); if (id === 'modal-backup') renderHistoryList(); lucide.createIcons(); }
+    function closeAllModals() { document.getElementById('modal-overlay').classList.add('hidden'); }
+
+    function openAddProductModal() {
+      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
+      document.getElementById('prod-cities-wrap').innerHTML = cities.map(c => `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Stock ${esc(c)}</label><input data-city="${esc(c)}" type="number" value="0" min="0" class="prod-city-inp w-full px-3 py-2 rounded-xl border border-slate-300" /></div>`).join('');
+      openModal('modal-add-product');
+    }
+    function handleAddProduct(e) {
+      e.preventDefault();
+      const stocks = {};
+      document.querySelectorAll('.prod-city-inp').forEach(i => stocks[i.dataset.city] = parseInt(i.value) || 0);
+      state.products.unshift({ id: 'p_' + Date.now(), name: document.getElementById('prod-name').value.trim(), buy: Number(document.getElementById('prod-buy').value), sell: Number(document.getElementById('prod-sell').value), pv: Number(document.getElementById('prod-pv').value), stocks });
+      saveState(); closeAllModals(); showToast('Produit ajouté.'); renderCurrentTab();
+    }
+
+    function openTransferModal() {
+      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
+      document.getElementById('tr-product').innerHTML = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+      document.getElementById('tr-from').innerHTML = cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      document.getElementById('tr-to').innerHTML = [...cities].reverse().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      openModal('modal-transfer');
+    }
+    function handleTransferStock(e) {
+      e.preventDefault();
+      const p = state.products.find(x => x.id === document.getElementById('tr-product').value);
+      const from = document.getElementById('tr-from').value, to = document.getElementById('tr-to').value, qty = parseInt(document.getElementById('tr-qty').value) || 0;
+      if (from === to || (p.stocks?.[from] || 0) < qty) return showToast('Transfert impossible.');
+      p.stocks[from] -= qty; p.stocks[to] = (p.stocks[to] || 0) + qty;
+      addTx('transfer', `Transfert ${qty}x ${p.name} (${from} → ${to})`, 0);
+      saveState(); closeAllModals(); showToast('Transféré.'); renderCurrentTab();
+    }
+
+    function evaluateCashPreview() {
+      const type = document.getElementById('cash-type').value, amt = Number(document.getElementById('cash-amount').value) || 0, box = document.getElementById('cash-verdict');
+      if (type === 'manual_income' || amt <= 0) return box.classList.add('hidden');
+      const ratio = amt / Math.max(1, state.cash);
+      box.classList.remove('hidden');
+      if (type === 'personal_expense' && (amt >= 50000 || ratio >= 0.35)) { box.className = 'p-3 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-700'; box.textContent = `Gars, tu as fait fort de trop ! Dépense plaisir excessive (${fmt(amt)}).`; }
+      else { box.className = 'p-3 rounded-xl text-xs font-medium border bg-emerald-50 border-emerald-200 text-emerald-800'; box.textContent = 'Montant cohérent avec votre caisse.'; }
+    }
+    function handleManualCash(e) {
+      e.preventDefault();
+      const type = document.getElementById('cash-type').value, amt = Number(document.getElementById('cash-amount').value), desc = document.getElementById('cash-desc').value.trim();
+      if (type === 'manual_income') { state.cash += amt; addTx('sale', desc, amt); }
+      else { state.cash -= amt; if (type === 'personal_expense') state.personalWithdrawn += amt; addTx(type, desc, -amt); }
+      saveState(); closeAllModals(); showToast('Mouvement enregistré.'); renderCurrentTab();
+    }
+
+    function handleAddDebt(e) { e.preventDefault(); const amt = Number(document.getElementById('debt-amount').value), cred = document.getElementById('debt-creditor').value.trim(); state.debts.unshift({ id: 'd_' + Date.now(), creditor: cred, initial: amt, paid: 0, due: document.getElementById('debt-due').value }); state.cash += amt; addTx('debt', `Emprunt ${cred}`, amt); saveState(); closeAllModals(); renderCurrentTab(); }
+    function handleAddLoan(e) { e.preventDefault(); const amt = Number(document.getElementById('loan-amount').value), person = document.getElementById('loan-person').value.trim(); state.receivables.unshift({ id: 'r_' + Date.now(), person, type: 'loan', amount: amt, paid: 0, due: document.getElementById('loan-due').value }); state.cash -= amt; addTx('debt', `Prêt ${person}`, -amt); saveState(); closeAllModals(); renderCurrentTab(); }
+    function openRepayModal(kind, id) { const item = kind === 'debt' ? state.debts.find(x => x.id === id) : state.receivables.find(x => x.id === id); const rem = Math.max(0, (kind === 'debt' ? item.initial : item.amount) - item.paid); document.getElementById('repay-kind').value = kind; document.getElementById('repay-id').value = id; document.getElementById('repay-title').textContent = kind === 'debt' ? 'Rembourser' : 'Encaisser'; document.getElementById('repay-info').textContent = `${item.creditor || item.person} — Reste : ${fmt(rem)}`; document.getElementById('repay-amount').value = Math.round(rem); openModal('modal-repay'); }
+    function handleRepaySubmit(e) { e.preventDefault(); const kind = document.getElementById('repay-kind').value, id = document.getElementById('repay-id').value, amt = Number(document.getElementById('repay-amount').value); if (kind === 'debt') { const d = state.debts.find(x => x.id === id); d.paid += amt; state.cash -= amt; addTx('debt', `Remb. ${d.creditor}`, -amt); } else { const r = state.receivables.find(x => x.id === id); r.paid += amt; state.cash += amt; addTx('debt', `Encaiss. ${r.person}`, amt); } saveState(); closeAllModals(); renderCurrentTab(); }
+
+    function compressImage(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const s = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; img.onerror = rej; img.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); }); }
+    async function addProof() { const f = document.getElementById('proof-file').files[0]; if (!f) return showToast('Choisissez une image.'); const image = await compressImage(f); state.proofs = state.proofs || []; state.proofs.unshift({ id: 'pr_' + Date.now(), type: document.getElementById('proof-type').value, amount: Number(document.getElementById('proof-amount').value) || 0, date: todayStr(), image }); saveState(); showToast('Justificatif ajouté.'); renderCurrentTab(); }
+    function openProofModal(id) { const p = (state.proofs || []).find(x => x.id === id); if (!p) return; document.getElementById('proof-title').textContent = p.type; document.getElementById('proof-meta').textContent = `${p.date} • ${fmt(p.amount)}`; document.getElementById('proof-img').src = p.image; openModal('modal-proof'); }
+    function deleteProof(id) { state.proofs = (state.proofs || []).filter(x => x.id !== id); saveState(); renderCurrentTab(); }
+
+    function renderHistoryList() { document.getElementById('history-list').innerHTML = state.transactions.slice(0, 30).map(t => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"><div><div class="font-semibold">${esc(t.desc)}</div><div class="text-[10px] text-slate-400">${new Date(t.date).toLocaleDateString('fr-FR')}</div></div><div class="font-bold ${t.amount>0?'text-emerald-700':t.amount<0?'text-rose-600':'text-slate-500'}">${t.amount>0?'+':''}${t.amount!==0?fmt(t.amount):'—'}</div></div>`).join(''); }
+    function exportDataJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `longrich_${todayStr()}.json`; a.click(); }
+    function importDataJSON(ev) { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = { ...getDefaultState(), ...JSON.parse(r.result) }; saveState(); closeAllModals(); renderCurrentTab(); showToast('Importé.'); } catch { showToast('JSON invalide.'); } ev.target.value = ''; }; r.readAsText(f); }
+    function resetAllData() { if (!confirm('Réinitialiser vos données ?')) return; state = getDefaultState(); saveState(); closeAllModals(); renderCurrentTab(); }
+
+    window.addEventListener('online', () => { updateSyncBadge(); if (currentUser) saveState(); });
+    window.addEventListener('offline', updateSyncBadge);
+    window.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      if (!sbClient) return;
+      const { data: { session } } = await sbClient.auth.getSession();
+      if (session?.user) { await loadUserData(session.user); enterApp(session.user); }
+    });
+  </script>
 </body>
 </html>
