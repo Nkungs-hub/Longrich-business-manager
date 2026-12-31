@@ -111,6 +111,7 @@
       font-size: 0.8rem; z-index: 70; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -432,12 +433,58 @@ let payingDebtId = null;
 let toastTimer = null;
 
 // Hook prêt pour l'étape 2 (Supabase)
+const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co/rest/v1/'; // À vérifier dans General / Data API
+const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
+
+const sbClient = (window.supabase && SUPABASE_KEY.startsWith('sb_'))
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
 const AUTH_CLOUD = {
-  enabled: false,
-  client: null,
-  async signIn(email, password) { return { user: { email } }; },
-  async signUp(email, password, meta) { return { user: { email } }; },
-  async syncState(state) { return true; }
+  enabled: Boolean(sbClient),
+  async signUp(email, password, meta) {
+    if (!sbClient) return { user: { email } };
+    const { data, error } = await sbClient.auth.signUp({
+      email,
+      password,
+      options: { data: meta || {} }
+    });
+    if (error) throw error;
+    return data;
+  },
+  async signIn(email, password) {
+    if (!sbClient) return { user: { email } };
+    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data;
+  },
+  async pullState() {
+    if (!sbClient) return null;
+    const { data: { user } } = await sbClient.auth.getUser();
+    if (!user) return null;
+    const { data, error } = await sbClient
+      .from('user_states')
+      .select('payload')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? data.payload : null;
+  },
+  async pushState(currentState) {
+    if (!sbClient) return false;
+    const { data: { user } } = await sbClient.auth.getUser();
+    if (!user) return false;
+    const cleanPayload = { ...currentState, pendingSync: 0 };
+    const { error } = await sbClient
+      .from('user_states')
+      .upsert({
+        user_id: user.id,
+        payload: cleanPayload,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+    if (error) throw error;
+    return true;
+  }
 };
 
 const CATALOG_2026 = [
@@ -544,27 +591,53 @@ async function submitAuth() {
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
   if (!email || password.length < 6) return toast('Email et mot de passe (6+ car.) requis.');
-  if (authMode === 'signup') {
-    const name = document.getElementById('authName').value.trim() || email.split('@')[0];
-    const cities = document.getElementById('authCities').value.split(',').map(s => s.trim()).filter(Boolean);
-    const startCash = Number(document.getElementById('authCash').value) || 0;
-    await AUTH_CLOUD.signUp(email, password, { name });
-    state.auth = { userEmail: email, name };
-    state.config.cities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
-    state.config.cities.forEach(c => { state.stock[c] = state.stock[c] || {}; });
-    if (startCash > 0) {
-      state.transactions.unshift({ id: uid(), cat: 'apport', amount: startCash, note: 'Caisse initiale', date: today() });
+
+  try {
+    if (authMode === 'signup') {
+      const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+      const cities = document.getElementById('authCities').value.split(',').map(s => s.trim()).filter(Boolean);
+      const startCash = Number(document.getElementById('authCash').value) || 0;
+      await AUTH_CLOUD.signUp(email, password, { name });
+      state.auth = { userEmail: email, name };
+      state.config.cities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
+      state.config.cities.forEach(c => { state.stock[c] = state.stock[c] || {}; });
+      if (startCash > 0) {
+        state.transactions.unshift({ id: uid(), cat: 'apport', amount: startCash, note: 'Caisse initiale', date: today() });
+      }
+      await AUTH_CLOUD.pushState(state);
+      toast('Compte créé et synchronisé.');
+    } else {
+      await AUTH_CLOUD.signIn(email, password);
+      const remote = await AUTH_CLOUD.pullState();
+      if (remote) {
+        state = { ...emptyState(), ...remote, proofs: Array.isArray(remote.proofs) ? remote.proofs : [] };
+      }
+      state.auth.userEmail = email;
+      if (!state.auth.name) state.auth.name = email.split('@')[0];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      toast('Connecté et données chargées.');
     }
-    toast('Compte créé (prêt pour synchro Supabase).');
-  } else {
-    await AUTH_CLOUD.signIn(email, password);
-    state.auth.userEmail = email;
-    if (!state.auth.name) state.auth.name = email.split('@')[0];
-    toast('Connecté.');
+    state.pendingSync = 0;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    closeAuthModal();
+    render();
+  } catch (err) {
+    toast(err.message || 'Erreur d’authentification.');
   }
-  saveState();
-  closeAuthModal();
-  render();
+}
+
+async function syncIfOnline() {
+  if (!AUTH_CLOUD.enabled || !navigator.onLine || !state.auth.userEmail) return;
+  try {
+    const ok = await AUTH_CLOUD.pushState(state);
+    if (ok) {
+      state.pendingSync = 0;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateNetworkBadge();
+    }
+  } catch {
+    // Garde en file locale si le réseau coupe
+  }
 }
 
 function calcCash() {
