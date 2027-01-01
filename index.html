@@ -702,18 +702,25 @@
       const nextRdv = pendingRdvs[0];
       const recs = getSmartRecommendations();
       const topRec = recs[0];
+
+      // Vrai solde de caisse formaté avec mention explicite
+      const cashVal = Math.round(Number(state.cash) || 0);
+      const cashDisplay = cashVal < 0
+        ? `- ${Math.abs(cashVal).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA (solde négatif)`
+        : cashVal > 0
+          ? `+ ${cashVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA (solde positif)`
+          : `0 FCFA`;
+      const cashClass = cashVal < 0 ? 'text-rose-300' : cashVal > 0 ? 'text-emerald-200' : 'text-white';
       const capClass = m.commercialCapital < 0 ? 'text-rose-300' : 'text-white';
-      const netClass = m.netDebtPosition < 0 ? 'text-rose-300' : 'text-emerald-200';
+
       el.innerHTML = `
         <div class="rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 text-white p-4 shadow-lg border border-gold-500/30">
           <div class="flex justify-between items-start mb-1"><span class="text-[11px] text-emerald-200 uppercase">Capital Commercial</span><span class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 text-[10px] font-semibold">Caisse Commune</span></div>
-          <div class="text-2xl font-extrabold mb-1 ${capClass}">${fmtSigned(m.commercialCapital)}</div>
-          <div class="text-[11px] mb-3 ${netClass}">Solde net (Créances − Dettes) : <strong>${fmtSigned(m.netDebtPosition)}</strong></div>
+          <div class="text-2xl font-extrabold mb-3 ${capClass}">${fmtSigned(m.commercialCapital)}</div>
           <div class="grid grid-cols-2 gap-2 pt-3 border-t border-emerald-700/60 text-xs">
             <div>
               <span class="text-[10px] text-emerald-300 block">Caisse</span>
-              <strong>${fmt(state.cash)}</strong>
-              <span class="text-[10px] block ${netClass}">Net : ${fmtSigned(m.netDebtPosition)}</span>
+              <strong class="${cashClass}">${cashDisplay}</strong>
             </div>
             <div><span class="text-[10px] text-emerald-300 block">Prélevé perso</span><strong class="text-gold-300">${fmt(state.personalWithdrawn)}</strong></div>
           </div>
