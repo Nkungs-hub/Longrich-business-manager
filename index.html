@@ -537,6 +537,7 @@
 
     function enterApp(user) {
       currentUser = user;
+      try { localStorage.setItem(STORAGE_PREFIX + 'last_user', JSON.stringify({ id: user.id, email: user.email })); } catch {}
       document.getElementById('auth-gate').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       updateSyncBadge(); resetIdleTimer(); renderCurrentTab();
@@ -595,6 +596,9 @@
       else if (currentTab === 'finance') renderFinance(el);
       else renderAdvisor(el);
       lucide.createIcons();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
     }
 
     function getSmartRecommendations() {
@@ -1190,6 +1194,7 @@
       try {
         const { data: { session } } = await sbClient.auth.getSession();
         if (session?.user) {
+          localStorage.setItem(STORAGE_PREFIX + 'last_user', JSON.stringify({ id: session.user.id, email: session.user.email }));
           try { await loadUserData(session.user); } catch { state = getZeroState([], session.user.email); }
           enterApp(session.user);
           if (getSavedPin()) {
@@ -1200,6 +1205,23 @@
           return;
         }
       } catch {}
+      if (!navigator.onLine) {
+        try {
+          const lastRaw = localStorage.getItem(STORAGE_PREFIX + 'last_user');
+          if (lastRaw) {
+            const lastUser = JSON.parse(lastRaw);
+            const rawState = localStorage.getItem(STORAGE_PREFIX + lastUser.id);
+            if (rawState) {
+              const parsed = JSON.parse(rawState);
+              const cities = parsed.config?.cities?.length ? parsed.config.cities : ['Yaoundé', 'Bafoussam'];
+              state = { ...getZeroState(cities, parsed.config?.owner || lastUser.email), ...parsed, products: mergeCatalogProducts(parsed.products, cities) };
+              enterApp({ id: lastUser.id, email: lastUser.email });
+              showToast('Mode hors ligne : session locale restaurée.');
+              return;
+            }
+          }
+        } catch {}
+      }
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-gate').classList.remove('hidden');
