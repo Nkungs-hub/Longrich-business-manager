@@ -1187,8 +1187,19 @@
     window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
       if (!sbClient) return;
-      // Sécurité : toujours exiger une authentification explicite à chaque chargement / actualisation
-      try { await sbClient.auth.signOut({ scope: 'local' }); } catch {}
+      try {
+        const { data: { session } } = await sbClient.auth.getSession();
+        if (session?.user) {
+          try { await loadUserData(session.user); } catch { state = getZeroState([], session.user.email); }
+          enterApp(session.user);
+          if (getSavedPin()) {
+            isLocked = true;
+            document.getElementById('lock-gate').classList.remove('hidden');
+            document.getElementById('lock-pin-input').classList.remove('hidden');
+          }
+          return;
+        }
+      } catch {}
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-gate').classList.remove('hidden');
