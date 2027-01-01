@@ -283,7 +283,6 @@
     const sbClient = (window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL))
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
-    // Grille tarifaire Longrich Cameroun (Mars 2026) — complète & corrigée
     const INITIAL_PRODUCTS = [
       { id: 'p1', name: 'Anti-transpirant / Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5 },
       { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3.0 },
@@ -349,7 +348,6 @@
       { id: 'p64', name: 'Emballage plastique Longrich (100)', buy: 3300, sell: 3300, pv: 0.0 }
     ];
 
-    // Fusionne les produits manquants de la grille officielle dans un état importé/sauvegardé
     function mergeCatalogProducts(existingProducts, cities) {
       const list = Array.isArray(existingProducts) ? [...existingProducts] : [];
       const seenIds = new Set(list.map(p => p.id));
@@ -384,6 +382,11 @@
     var downlineLines = [{ prodId: 'p1', qty: 1 }], repayLines = [{ prodId: 'p1', qty: 1 }];
 
     const fmt = (n) => Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
+    const fmtSigned = (n) => {
+      const val = Math.round(Number(n) || 0);
+      const sign = val < 0 ? '-' : '+';
+      return `${sign}${Math.abs(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`;
+    };
     const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const todayStr = () => new Date().toISOString().split('T')[0];
 
@@ -557,11 +560,42 @@
       }));
       const totalDebts = (state.debts || []).reduce((s, d) => s + debtRemaining(d), 0);
       const totalReceivables = (state.receivables || []).reduce((s, r) => s + Math.max(0, (Number(r.amount) || 0) - (Number(r.paid) || 0)), 0);
+      const netDebtPosition = totalReceivables - totalDebts;
       const salesSum = (state.transactions || []).filter(t => t.type === 'sale' && t.amount > 0).reduce((s, t) => s + t.amount, 0);
       const purchasesSum = (state.transactions || []).filter(t => t.type === 'purchase' && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
       const dormantProducts = (state.products || []).filter(p => Object.values(p.stocks || {}).reduce((a, b) => a + (Number(b) || 0), 0) > 0 && !(state.transactions || []).some(t => String(t.desc || '').includes(p.name)));
-      return { totalStockVal, totalUnits, totalDebts, totalReceivables, salesSum, purchasesSum, dormantProducts, commercialCapital: state.cash + totalStockVal + totalReceivables - totalDebts };
+      return {
+        totalStockVal,
+        totalUnits,
+        totalDebts,
+        totalReceivables,
+        netDebtPosition,
+        salesSum,
+        purchasesSum,
+        dormantProducts,
+        commercialCapital: state.cash + totalStockVal + netDebtPosition
+      };
     }
+
+    function renderNetDebtBanner() {
+      const m = computeMetrics();
+      const isNegative = m.netDebtPosition < 0;
+      const boxClass = isNegative
+        ? 'bg-rose-50 border-rose-300 text-rose-900'
+        : 'bg-emerald-50 border-emerald-300 text-emerald-900';
+      const valClass = isNegative ? 'text-rose-700' : 'text-emerald-700';
+
+      return `
+        <div class="p-3.5 rounded-2xl border ${boxClass} flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-semibold uppercase">Solde net (Créances − Dettes)</div>
+            <div class="text-[10px] opacity-80">${fmt(m.totalReceivables)} − ${fmt(m.totalDebts)}</div>
+          </div>
+          <div class="text-base font-extrabold ${valClass}">${fmtSigned(m.netDebtPosition)}</div>
+        </div>
+      `;
+    }
+
     function pinKey() { return currentUser ? `${STORAGE_PREFIX}pin_${currentUser.id}` : null; }
     function getSavedPin() { const k = pinKey(); return k ? localStorage.getItem(k) : null; }
     function handleSavePin(e) {
@@ -864,6 +898,7 @@
 
     function renderFinance(el) {
       el.innerHTML = `
+        ${renderNetDebtBanner()}
         <div class="grid grid-cols-2 gap-2">
           <button onclick="openModal('modal-add-debt')" class="py-2.5 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">+ Dette</button>
           <button onclick="openModal('modal-add-receivable')" class="py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">+ Créance</button>
@@ -913,11 +948,13 @@
         personalWithdrawn: Number(state.personalWithdrawn || 0),
         pvValidated: Number(state.pvValidated || 0),
         pvPending: Number(state.pvPending || 0),
+        netDebtPosition: m.netDebtPosition,
         metrics: {
           totalStockVal: m.totalStockVal,
           totalUnits: m.totalUnits,
           totalDebts: m.totalDebts,
           totalReceivables: m.totalReceivables,
+          netDebtPosition: m.netDebtPosition,
           salesSum: m.salesSum,
           purchasesSum: m.purchasesSum,
           commercialCapital: m.commercialCapital
@@ -1045,6 +1082,7 @@
           <div class="flex justify-between"><span>Stock</span><strong>${fmt(m.totalStockVal)}</strong></div>
           <div class="flex justify-between"><span>Dettes</span><strong class="text-rose-700">${fmt(m.totalDebts)}</strong></div>
           <div class="flex justify-between"><span>Créances</span><strong class="text-emerald-700">${fmt(m.totalReceivables)}</strong></div>
+          <div class="flex justify-between"><span>Solde net (Créances − Dettes)</span><strong class="${m.netDebtPosition < 0 ? 'text-rose-700' : 'text-emerald-700'}">${fmtSigned(m.netDebtPosition)}</strong></div>
         </div>
       `;
     }
