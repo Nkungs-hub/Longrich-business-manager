@@ -721,36 +721,44 @@
     }
 
     var stockSearchQuery = '';
-    function renderStock(el) {
+    function renderStockListOnly() {
+      const listEl = document.getElementById('stock-products-list');
+      const countEl = document.getElementById('stock-count-label');
+      if (!listEl) return;
       const cities = state.config?.cities || [];
       const q = stockSearchQuery.trim().toLowerCase();
       const allProds = getAllProductsSorted().filter(p => !q || String(p.name).toLowerCase().includes(q));
+      if (countEl) countEl.textContent = `Stock & Lieux (${allProds.length}/${state.products.length})`;
+      listEl.innerHTML = allProds.map(p => `
+        <div class="bg-white p-3 rounded-2xl border border-slate-200">
+          <div class="flex justify-between items-start gap-2">
+            <div><h4 class="text-xs font-bold">${esc(p.name)}</h4><div class="text-[10px] text-slate-500">Achat ${fmt(p.buy)} • Détail ${fmt(p.sell)} • ${p.pv} PV</div></div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="openProductModal('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold">Tarifs</button>
+              <button onclick="openEditStockModal('${p.id}')" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-semibold">Modifier</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 mt-2 text-[11px]">
+            ${cities.map(c => `<div class="flex justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span>${esc(c)}</span><strong>${p.stocks?.[c] || 0}</strong></div>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    function renderStock(el) {
+      const cities = state.config?.cities || [];
+      const allProds = getAllProductsSorted();
       el.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <div><h2 class="text-base font-bold">Stock & Lieux (${allProds.length}/${state.products.length})</h2><p class="text-[11px] text-slate-500">${esc(cities.join(' • '))}</p></div>
+          <div><h2 id="stock-count-label" class="text-base font-bold">Stock & Lieux (${allProds.length}/${state.products.length})</h2><p class="text-[11px] text-slate-500">${esc(cities.join(' • '))}</p></div>
           <div class="flex gap-1.5">
             <button onclick="openLocationsModal()" class="px-2.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Lieux</button>
             <button onclick="openProductModal()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">+ Produit</button>
           </div>
         </div>
-        <input type="search" value="${esc(stockSearchQuery)}" oninput="stockSearchQuery=this.value;renderCurrentTab()" placeholder="Rechercher un produit Longrich..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs outline-none" />
-        <div class="space-y-2.5">
-          ${allProds.map(p => `
-            <div class="bg-white p-3 rounded-2xl border border-slate-200">
-              <div class="flex justify-between items-start gap-2">
-                <div><h4 class="text-xs font-bold">${esc(p.name)}</h4><div class="text-[10px] text-slate-500">Achat ${fmt(p.buy)} • Détail ${fmt(p.sell)} • ${p.pv} PV</div></div>
-                <div class="flex gap-1 shrink-0">
-                  <button onclick="openProductModal('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold">Tarifs</button>
-                  <button onclick="openEditStockModal('${p.id}')" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-semibold">Modifier</button>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-1.5 mt-2 text-[11px]">
-                ${cities.map(c => `<div class="flex justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span>${esc(c)}</span><strong>${p.stocks?.[c] || 0}</strong></div>`).join('')}
-              </div>
-            </div>
-          `).join('')}
-        </div>
+        <input id="stock-search-input" type="search" value="${esc(stockSearchQuery)}" oninput="stockSearchQuery=this.value;renderStockListOnly()" placeholder="Rechercher un produit Longrich..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-base sm:text-xs outline-none" />
+        <div id="stock-products-list" class="space-y-2.5"></div>
       `;
+      renderStockListOnly();
     }
 
     function removeLineItem(prefix, targetId, idx) {
@@ -950,20 +958,35 @@
           advisorAiError = 'Session expirée : reconnectez-vous pour utiliser l’IA.';
           return;
         }
-        const res = await fetch(ADVISOR_FN_URL, {
+        const payload = {
+          snapshot: buildAdvisorSnapshot(),
+          question: advisorQuestion.trim() || 'Diagnostique la situation actuelle de mon business et donne 3 actions prioritaires chiffrées.'
+        };
+        const headers = {
+          'Authorization': `Bearer ${session.access_token}`,
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        };
+        let res = await fetch(ADVISOR_FN_URL, {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            snapshot: buildAdvisorSnapshot(),
-            question: advisorQuestion.trim() || 'Diagnostique la situation actuelle de mon business et donne 3 actions prioritaires chiffrées.'
-          })
+          headers,
+          body: JSON.stringify(payload)
         });
+        if (res.status === 404) {
+          const altUrl = ADVISOR_FN_URL.replace('/functions/v1/', '/functions/');
+          res = await fetch(altUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(payload)
+          });
+        }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          advisorAiError = data?.error || `Erreur IA (${res.status}). Règles locales actives.`;
+          if (res.status === 404) {
+            advisorAiError = 'Fonction Edge advisor-ai introuvable (404) : vérifiez qu’elle est déployée sur Supabase (supabase functions deploy advisor-ai) ou que l’URL est exacte.';
+          } else {
+            advisorAiError = data?.error || `Erreur IA (${res.status}). Règles locales actives.`;
+          }
           return;
         }
         advisorAiReply = data?.reply || 'Aucune réponse générée.';
@@ -993,7 +1016,7 @@
               <span>${advisorAiLoading ? 'Analyse...' : 'Analyser avec l’IA'}</span>
             </button>
           </div>
-          <input id="advisor-question-input" type="text" value="${esc(advisorQuestion)}" oninput="advisorQuestion=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();askAdvisorAI();}" placeholder="Ex : Quelle dette solder en premier ? Comment relancer mon stock ?" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs outline-none" />
+          <input id="advisor-question-input" type="text" value="${esc(advisorQuestion)}" oninput="advisorQuestion=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();askAdvisorAI();}" placeholder="Ex : Quelle dette solder en premier ? Comment relancer mon stock ?" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-base sm:text-xs outline-none" />
           ${advisorAiError ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800">${esc(advisorAiError)}</div>` : ''}
           ${advisorAiReply ? `
             <div class="p-3 rounded-xl bg-emerald-950 text-emerald-50 text-xs leading-relaxed whitespace-pre-line border border-gold-500/30">${esc(advisorAiReply)}</div>
