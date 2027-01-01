@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#065f46" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
-  <title>Longrich Manager</title>
+  <title>Longrich Business Manager</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -702,12 +702,19 @@
       const nextRdv = pendingRdvs[0];
       const recs = getSmartRecommendations();
       const topRec = recs[0];
+      const capClass = m.commercialCapital < 0 ? 'text-rose-300' : 'text-white';
+      const netClass = m.netDebtPosition < 0 ? 'text-rose-300' : 'text-emerald-200';
       el.innerHTML = `
         <div class="rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 text-white p-4 shadow-lg border border-gold-500/30">
           <div class="flex justify-between items-start mb-1"><span class="text-[11px] text-emerald-200 uppercase">Capital Commercial</span><span class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 text-[10px] font-semibold">Caisse Commune</span></div>
-          <div class="text-2xl font-extrabold mb-3">${fmt(m.commercialCapital)}</div>
+          <div class="text-2xl font-extrabold mb-1 ${capClass}">${fmtSigned(m.commercialCapital)}</div>
+          <div class="text-[11px] mb-3 ${netClass}">Solde net (Créances − Dettes) : <strong>${fmtSigned(m.netDebtPosition)}</strong></div>
           <div class="grid grid-cols-2 gap-2 pt-3 border-t border-emerald-700/60 text-xs">
-            <div><span class="text-[10px] text-emerald-300 block">Caisse</span><strong>${fmt(state.cash)}</strong></div>
+            <div>
+              <span class="text-[10px] text-emerald-300 block">Caisse</span>
+              <strong>${fmt(state.cash)}</strong>
+              <span class="text-[10px] block ${netClass}">Net : ${fmtSigned(m.netDebtPosition)}</span>
+            </div>
             <div><span class="text-[10px] text-emerald-300 block">Prélevé perso</span><strong class="text-gold-300">${fmt(state.personalWithdrawn)}</strong></div>
           </div>
         </div>
