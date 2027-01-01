@@ -72,13 +72,14 @@
         <h2 class="text-base font-extrabold text-slate-900">Session mise en veille</h2>
         <p class="text-xs text-slate-500 mt-1">Verrouillage automatique après inactivité. Vos données locales sont intactes.</p>
       </div>
+      <input id="lock-pin-input" type="password" inputmode="numeric" placeholder="Code PIN si activé" class="hidden w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-center" />
       <button onclick="unlockSession()" class="w-full py-3 rounded-xl bg-emerald-800 text-white font-bold text-sm">Reprendre la session</button>
       <button onclick="signOutUser()" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">Se déconnecter complètement</button>
     </div>
   </section>
 
   <!-- APP -->
-  <div id="app-shell" class="hidden flex-1 flex flex-col">
+  <div id="app-shell" class="hidden flex-1 flex flex-col overflow-x-hidden">
     <header class="sticky top-0 z-30 bg-emerald-900 text-white shadow-md">
       <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
         <div class="flex items-center space-x-2.5 min-w-0">
@@ -216,6 +217,59 @@
       <input id="import-json-file" type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
       <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
     </div>
+    <div id="modal-add-debt" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-3"><h3 class="text-base font-bold">Nouvelle dette</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <form onsubmit="handleAddDebt(event)" class="space-y-3 text-sm">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Créancier</label><input id="debt-creditor" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant initial (FCFA)</label><input id="debt-initial" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Intérêt (%)</label><input id="debt-interest" type="number" min="0" step="0.1" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Échéance</label><input id="debt-due" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-rose-700 text-white font-semibold">Enregistrer la dette</button>
+      </form>
+    </div>
+
+    <div id="modal-add-receivable" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-3"><h3 class="text-base font-bold">Nouvelle créance</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <form onsubmit="handleAddReceivable(event)" class="space-y-3 text-sm">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Client / Partenaire</label><input id="rec-person" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label><input id="rec-amount" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Échéance</label><input id="rec-due" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Note</label><input id="rec-note" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer la créance</button>
+      </form>
+    </div>
+
+    <div id="modal-cash-move" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-3"><h3 class="text-base font-bold">Mouvement de caisse</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <form onsubmit="handleCashMove(event)" class="space-y-3 text-sm">
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Type</label>
+          <select id="cash-type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+            <option value="personal">Prélèvement personnel</option>
+            <option value="expense">Charge opérationnelle (transport, loyer...)</option>
+            <option value="deposit">Apport en caisse</option>
+          </select>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label><input id="cash-amount" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Motif</label><input id="cash-note" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-800 text-white font-semibold">Valider</button>
+      </form>
+    </div>
+
+    <div id="modal-pin" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-3"><h3 class="text-base font-bold">Code PIN local (optionnel)</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <form onsubmit="handleSavePin(event)" class="space-y-3 text-sm">
+        <p class="text-xs text-slate-500">Ajoute une vérification PIN (4 à 8 chiffres) après connexion et au déverrouillage.</p>
+        <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,8}" placeholder="Ex : 1234" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-semibold">Activer / Modifier</button>
+          <button type="button" onclick="clearPin()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Désactiver</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script>
@@ -342,7 +396,16 @@
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => { isLocked = true; document.getElementById('lock-gate').classList.remove('hidden'); }, IDLE_TIMEOUT_MS);
     }
-    function unlockSession() { isLocked = false; document.getElementById('lock-gate').classList.add('hidden'); resetIdleTimer(); }
+    function unlockSession() {
+      const saved = getSavedPin();
+      const inp = document.getElementById('lock-pin-input');
+      if (saved) {
+        inp.classList.remove('hidden');
+        if (inp.value.trim() !== saved) return showToast('Code PIN incorrect.');
+        inp.value = '';
+      }
+      isLocked = false; document.getElementById('lock-gate').classList.add('hidden'); resetIdleTimer();
+    }
     ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => window.addEventListener(ev, resetIdleTimer, { passive: true }));
 
     function toggleAuthMode() {
@@ -475,14 +538,35 @@
       updateSyncBadge(); resetIdleTimer(); renderCurrentTab();
     }
 
+    function debtRemaining(d) {
+      const totalWithInterest = (Number(d.initial) || 0) * (1 + (Number(d.interest) || 0) / 100);
+      return Math.max(0, totalWithInterest - (Number(d.paid) || 0));
+    }
     function computeMetrics() {
       const cities = state.config?.cities || [];
-      let totalStockVal = 0;
-      (state.products || []).forEach(p => cities.forEach(c => { totalStockVal += (p.stocks?.[c] || 0) * p.buy; }));
-      const totalDebts = (state.debts || []).reduce((s, d) => s + Math.max(0, d.initial - d.paid), 0);
-      const totalReceivables = (state.receivables || []).reduce((s, r) => s + Math.max(0, r.amount - r.paid), 0);
-      return { totalStockVal, totalDebts, totalReceivables, commercialCapital: state.cash + totalStockVal + totalReceivables - totalDebts };
+      let totalStockVal = 0, totalUnits = 0;
+      (state.products || []).forEach(p => cities.forEach(c => {
+        const q = Number(p.stocks?.[c] || 0);
+        totalUnits += q;
+        totalStockVal += q * (Number(p.buy) || 0);
+      }));
+      const totalDebts = (state.debts || []).reduce((s, d) => s + debtRemaining(d), 0);
+      const totalReceivables = (state.receivables || []).reduce((s, r) => s + Math.max(0, (Number(r.amount) || 0) - (Number(r.paid) || 0)), 0);
+      const salesSum = (state.transactions || []).filter(t => t.type === 'sale' && t.amount > 0).reduce((s, t) => s + t.amount, 0);
+      const purchasesSum = (state.transactions || []).filter(t => t.type === 'purchase' && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+      const dormantProducts = (state.products || []).filter(p => Object.values(p.stocks || {}).reduce((a, b) => a + (Number(b) || 0), 0) > 0 && !(state.transactions || []).some(t => String(t.desc || '').includes(p.name)));
+      return { totalStockVal, totalUnits, totalDebts, totalReceivables, salesSum, purchasesSum, dormantProducts, commercialCapital: state.cash + totalStockVal + totalReceivables - totalDebts };
     }
+    function pinKey() { return currentUser ? `${STORAGE_PREFIX}pin_${currentUser.id}` : null; }
+    function getSavedPin() { const k = pinKey(); return k ? localStorage.getItem(k) : null; }
+    function handleSavePin(e) {
+      e.preventDefault();
+      const val = document.getElementById('pin-input').value.trim();
+      if (!/^[0-9]{4,8}$/.test(val)) return showToast('PIN : 4 à 8 chiffres.');
+      if (pinKey()) localStorage.setItem(pinKey(), val);
+      closeAllModals(); showToast('Code PIN enregistré.');
+    }
+    function clearPin() { if (pinKey()) localStorage.removeItem(pinKey()); closeAllModals(); showToast('Code PIN désactivé.'); }
 
     function getAllProductsSorted() {
       return [...(state.products || [])].sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr'));
@@ -513,53 +597,48 @@
       const m = computeMetrics();
       const recs = [];
       const today = new Date();
-      const urgentDebts = (state.debts || []).filter(d => {
-        const rem = Math.max(0, (d.initial * (1 + (d.interest || 0) / 100)) - d.paid);
+      const txs = state.transactions || [];
+      const recent7d = txs.filter(t => (today - new Date(t.date)) <= 7 * 86400000);
+      const sales7d = recent7d.filter(t => t.type === 'sale' && t.amount > 0).reduce((s, t) => s + t.amount, 0);
+      const overdueDebts = (state.debts || []).filter(d => debtRemaining(d) > 0 && d.due && new Date(d.due) < today);
+      const soonDebts = (state.debts || []).filter(d => {
+        const rem = debtRemaining(d);
         const days = d.due ? Math.ceil((new Date(d.due) - today) / 86400000) : 999;
-        return rem > 0 && days <= 15;
+        return rem > 0 && days >= 0 && days <= 15;
       });
-      if (urgentDebts.length > 0 && state.cash < m.totalDebts) {
-        recs.push({
-          level: 'high',
-          title: 'Tension de trésorerie détectée',
-          text: `Vous avez ${fmt(m.totalDebts)} de dettes actives dont une échéance ≤ 15j, pour ${fmt(state.cash)} en caisse. Relancez vos créances (${fmt(m.totalReceivables)}).`
-        });
+      const overdueRecs = (state.receivables || []).filter(r => (r.amount - r.paid) > 0 && r.due && new Date(r.due) < today);
+
+      if (overdueDebts.length > 0) {
+        const names = overdueDebts.slice(0, 2).map(d => `${d.creditor} (${fmt(debtRemaining(d))})`).join(', ');
+        recs.push({ level: 'high', title: `${overdueDebts.length} dette(s) en retard`, text: `Priorité : ${names}. Si le cash est insuffisant, proposez un règlement partiel en produits depuis Caisse > Régler.` });
+      } else if (soonDebts.length > 0 && state.cash < m.totalDebts) {
+        recs.push({ level: 'high', title: 'Échéance ≤ 15j sous tension', text: `Caisse (${fmt(state.cash)}) < dettes (${fmt(m.totalDebts)}). Activez l'encaissement des ${state.receivables.length} créance(s) (${fmt(m.totalReceivables)}).` });
       }
-      if (state.personalWithdrawn > state.cash * 0.2 && state.personalWithdrawn > 0) {
-        recs.push({
-          level: 'med',
-          title: 'Prélèvements personnels élevés',
-          text: `Vos dépenses personnelles (${fmt(state.personalWithdrawn)}) pèsent sur la caisse commune.`
-        });
+      if (overdueRecs.length > 0) {
+        const sumOver = overdueRecs.reduce((s, r) => s + Math.max(0, r.amount - r.paid), 0);
+        recs.push({ level: 'med', title: `Relance créances échues (${fmt(sumOver)})`, text: `${overdueRecs.map(r => r.person).slice(0, 3).join(', ')} ont dépassé l'échéance. Planifiez un RDV de recouvrement.` });
       }
-      const lowStock = (state.products || []).filter(p => {
-        const total = Object.values(p.stocks || {}).reduce((a, b) => a + (Number(b) || 0), 0);
-        return total <= 2;
-      });
-      if (lowStock.length > 0) {
-        recs.push({
-          level: 'info',
-          title: 'Alerte stock faible',
-          text: `${lowStock.length} article(s) ≤ 2 unités (${lowStock.slice(0, 2).map(x => x.name).join(', ')}).`
-        });
+      if (state.personalWithdrawn > 0 && m.salesSum > 0 && (state.personalWithdrawn / m.salesSum) > 0.25) {
+        const pct = Math.round((state.personalWithdrawn / m.salesSum) * 100);
+        recs.push({ level: 'med', title: `Fuite perso : ${pct}% du CA`, text: `Vous avez prélevé ${fmt(state.personalWithdrawn)} sur ${fmt(m.salesSum)} de ventes. Plafonnez vos retraits à 15-20% du CA encaissé.` });
       }
-      if ((state.pvPending || 0) > 0) {
-        recs.push({
-          level: 'info',
-          title: 'PV en attente de validation',
-          text: `${Number(state.pvPending).toFixed(1)} PV en attente. Vérifiez votre back-office puis validez depuis l'accueil.`
-        });
+      if (m.totalUnits > 0 && sales7d === 0 && txs.length > 0) {
+        recs.push({ level: 'med', title: 'Zéro vente sur 7 jours', text: `${m.totalUnits} unités immobilisées (${fmt(m.totalStockVal)}) sans vente récente. Lancez des packs combo à rotation rapide (dentifrice, savon, SOD).` });
       }
-      const pendingRdvs = (state.rdvs || []).filter(r => !r.done);
-      if (pendingRdvs.length > 0) {
-        recs.push({
-          level: 'info',
-          title: 'Rendez-vous à préparer',
-          text: `${pendingRdvs.length} RDV actif(s) — prochain : ${pendingRdvs[0].client} (${pendingRdvs[0].date}).`
-        });
+      const cities = state.config?.cities || [];
+      if (cities.length > 1) {
+        const cityVals = cities.map(c => ({ c, v: (state.products || []).reduce((s, p) => s + (p.stocks?.[c] || 0) * p.buy, 0) }));
+        const maxC = cityVals.reduce((a, b) => b.v > a.v ? b : a, cityVals[0]);
+        const minC = cityVals.reduce((a, b) => b.v < a.v ? b : a, cityVals[0]);
+        if (maxC.v > 0 && minC.v === 0) {
+          recs.push({ level: 'info', title: `Déséquilibre multi-lieux (${minC.c} vide)`, text: `${maxC.c} détient ${fmt(maxC.v)} de stock pendant que ${minC.c} est à 0. Envisagez un transfert ciblé avant tout nouvel achat.` });
+        }
+      }
+      if ((state.pvPending || 0) >= 10) {
+        recs.push({ level: 'info', title: `Clôture PV : ${Number(state.pvPending).toFixed(1)} PV à valider`, text: `Confirmez la réception dans le back-office Longrich puis cliquez "Valider" sur l'accueil pour sécuriser votre palier.` });
       }
       if (!recs.length) {
-        recs.push({ level: 'good', title: 'Gestion financière saine', text: 'Votre trésorerie et vos stocks sont équilibrés.' });
+        recs.push({ level: 'good', title: `Diagnostic sain • Capital ${fmt(m.commercialCapital)}`, text: `Ventes 7j : ${fmt(sales7d)} • Stock : ${m.totalUnits} u. • Aucune dette échue. Concentrez-vous sur le parrainage et la rotation.` });
       }
       return recs;
     }
@@ -639,17 +718,20 @@
       `;
     }
 
+    var stockSearchQuery = '';
     function renderStock(el) {
       const cities = state.config?.cities || [];
-      const allProds = getAllProductsSorted();
+      const q = stockSearchQuery.trim().toLowerCase();
+      const allProds = getAllProductsSorted().filter(p => !q || String(p.name).toLowerCase().includes(q));
       el.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <div><h2 class="text-base font-bold">Stock & Lieux (${allProds.length} articles)</h2><p class="text-[11px] text-slate-500">${esc(cities.join(' • '))}</p></div>
+          <div><h2 class="text-base font-bold">Stock & Lieux (${allProds.length}/${state.products.length})</h2><p class="text-[11px] text-slate-500">${esc(cities.join(' • '))}</p></div>
           <div class="flex gap-1.5">
             <button onclick="openLocationsModal()" class="px-2.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Lieux</button>
             <button onclick="openProductModal()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">+ Produit</button>
           </div>
         </div>
+        <input type="search" value="${esc(stockSearchQuery)}" oninput="stockSearchQuery=this.value;renderCurrentTab()" placeholder="Rechercher un produit Longrich..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs outline-none" />
         <div class="space-y-2.5">
           ${allProds.map(p => `
             <div class="bg-white p-3 rounded-2xl border border-slate-200">
@@ -679,12 +761,12 @@
     function renderLineEditor(lines, targetId, prefix) {
       const sorted = getAllProductsSorted();
       document.getElementById(targetId).innerHTML = lines.map((l, idx) => {
-        const opts = sorted.map(p => `<option value="${esc(p.id)}" ${p.id === l.prodId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+        const opts = sorted.map(p => `<option value="${esc(p.id)}" ${p.id === l.prodId ? 'selected' : ''}>${esc(p.name.length > 46 ? p.name.slice(0, 44) + '…' : p.name)}</option>`).join('');
         return `
-        <div class="flex gap-1.5 items-center">
-          <select onchange="${prefix}[${idx}].prodId=this.value" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs">${opts}</select>
-          <input type="number" min="1" value="${l.qty}" onchange="${prefix}[${idx}].qty=Math.max(1,parseInt(this.value)||1)" class="w-16 px-2 py-2 rounded-xl border border-slate-300 text-xs" />
-          ${lines.length > 1 ? `<button type="button" onclick="removeLineItem('${prefix}','${targetId}',${idx})" class="px-2 py-2 text-rose-600 text-xs font-bold">×</button>` : ''}
+        <div class="flex gap-1.5 items-center min-w-0 w-full">
+          <select onchange="${prefix}[${idx}].prodId=this.value" class="flex-1 min-w-0 w-0 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs truncate">${opts}</select>
+          <input type="number" min="1" value="${l.qty}" onchange="${prefix}[${idx}].qty=Math.max(1,parseInt(this.value)||1)" class="w-14 shrink-0 px-1.5 py-2 rounded-xl border border-slate-300 text-xs text-center" />
+          ${lines.length > 1 ? `<button type="button" onclick="removeLineItem('${prefix}','${targetId}',${idx})" class="w-7 shrink-0 py-2 text-rose-600 text-xs font-bold">×</button>` : ''}
         </div>
       `;
       }).join('');
@@ -699,7 +781,7 @@
         <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-xl text-[11px] font-semibold">
           ${[['sale','Vente'],['purchase','Achat'],['swap','Troc'],['downline','Downline']].map(([k,l]) => `<button onclick="currentOpMode='${k}';renderCurrentTab()" class="py-2 rounded-lg ${currentOpMode===k?'bg-white text-emerald-800 shadow-xs':'text-slate-600'}">${l}</button>`).join('')}
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-sm overflow-hidden">
           <form id="op-form" onsubmit="handleOperationSubmit(event)" class="space-y-3">
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">Lieu de stock</label><select id="op-city" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${cityOpts}</select></div>
             ${currentOpMode === 'swap' ? `
@@ -709,7 +791,7 @@
               <div><label class="block text-xs font-semibold text-slate-600 mb-1">Partenaire downline</label><input id="op-person" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
               <div class="space-y-1.5"><div class="flex justify-between"><span class="text-xs font-bold text-emerald-800">Articles remis</span><button type="button" onclick="downlineLines.push({prodId:getAllProductsSorted()[0].id,qty:1});renderCurrentTab()" class="text-xs text-emerald-700 font-semibold">+ Ligne</button></div><div id="downline-wrap" class="space-y-1.5"></div></div>
             ` : `
-              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit (catalogue complet : ${state.products.length})</label><select id="op-prod" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${prodOpts}</select></div>
+              <div class="min-w-0"><label class="block text-xs font-semibold text-slate-600 mb-1">Produit (catalogue complet : ${state.products.length})</label><select id="op-prod" class="w-full max-w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs truncate">${prodOpts}</select></div>
               <div class="grid grid-cols-2 gap-2">
                 <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="op-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
                 ${currentOpMode === 'purchase' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Offerts (0 PV)</label><input id="op-free" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
@@ -743,15 +825,21 @@
         downlineLines = [{ prodId: firstId, qty: 1 }];
       } else {
         const p = state.products.find(x => x.id === document.getElementById('op-prod').value);
-        const qty = parseInt(document.getElementById('op-qty').value) || 1;
+        if (!p) return showToast('Produit introuvable.');
+        const qty = Math.max(1, parseInt(document.getElementById('op-qty').value) || 1);
+        p.stocks = p.stocks || {};
         p.stocks[city] = p.stocks[city] || 0;
         if (currentOpMode === 'purchase') {
-          const free = parseInt(document.getElementById('op-free').value) || 0;
-          p.stocks[city] += qty + free; state.cash -= p.buy * qty; state.pvPending = Number((state.pvPending + p.pv * qty).toFixed(1));
+          const free = Math.max(0, parseInt(document.getElementById('op-free').value) || 0);
+          p.stocks[city] += qty + free;
+          state.cash -= p.buy * qty;
+          state.pvPending = Number((Number(state.pvPending || 0) + p.pv * qty).toFixed(1));
           addTx('purchase', `Achat ${qty}x ${p.name} (+${free} offerts)`, -(p.buy * qty));
         } else {
           if (p.stocks[city] < qty) return showToast('Stock insuffisant.');
-          p.stocks[city] -= qty; state.cash += p.sell * qty; addTx('sale', `Vente ${qty}x ${p.name} (${city})`, p.sell * qty);
+          p.stocks[city] -= qty;
+          state.cash += p.sell * qty;
+          addTx('sale', `Vente ${qty}x ${p.name} (${city})`, p.sell * qty);
         }
       }
       e.target.reset();
@@ -760,15 +848,39 @@
 
     function renderFinance(el) {
       el.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openModal('modal-add-debt')" class="py-2.5 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">+ Dette</button>
+          <button onclick="openModal('modal-add-receivable')" class="py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">+ Créance</button>
+          <button onclick="openModal('modal-cash-move')" class="py-2.5 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">+ Mouvement caisse</button>
+          <button onclick="document.getElementById('pin-input').value=getSavedPin()||'';openModal('modal-pin')" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 text-xs font-bold">Code PIN (${getSavedPin()?'Actif':'Off'})</button>
+        </div>
         <div class="space-y-2">
           <h3 class="text-xs font-bold uppercase text-rose-700">Dettes</h3>
-          ${state.debts.map(d => { const rem = Math.max(0, d.initial - d.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(d.creditor)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-rose-700">${fmt(rem)}</strong></div></div>${rem>0?`<button onclick="openRepayModal('debt','${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Régler</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune dette.</p>'}
+          ${state.debts.map(d => { const rem = debtRemaining(d); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(d.creditor)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-rose-700">${fmt(rem)}</strong>${d.due?` • Éch. ${esc(d.due)}`:''}</div></div>${rem>0?`<button onclick="openRepayModal('debt','${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Régler</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune dette.</p>'}
         </div>
         <div class="space-y-2">
           <h3 class="text-xs font-bold uppercase text-emerald-700">Créances</h3>
-          ${state.receivables.map(r => { const rem = Math.max(0, r.amount - r.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(r.person)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-emerald-700">${fmt(rem)}</strong></div></div>${rem>0?`<button onclick="openRepayModal('receivable','${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Encaisser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune créance.</p>'}
+          ${state.receivables.map(r => { const rem = Math.max(0, r.amount - r.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(r.person)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-emerald-700">${fmt(rem)}</strong>${r.due?` • Éch. ${esc(r.due)}`:''}</div></div>${rem>0?`<button onclick="openRepayModal('receivable','${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Encaisser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune créance.</p>'}
         </div>
       `;
+    }
+    function handleAddDebt(e) {
+      e.preventDefault();
+      state.debts.unshift({ id: 'd_'+Date.now(), creditor: document.getElementById('debt-creditor').value.trim(), initial: Number(document.getElementById('debt-initial').value), interest: Number(document.getElementById('debt-interest').value)||0, paid: 0, due: document.getElementById('debt-due').value });
+      e.target.reset(); saveState(); closeAllModals(); showToast('Dette ajoutée.'); renderCurrentTab();
+    }
+    function handleAddReceivable(e) {
+      e.preventDefault();
+      state.receivables.unshift({ id: 'r_'+Date.now(), person: document.getElementById('rec-person').value.trim(), amount: Number(document.getElementById('rec-amount').value), paid: 0, due: document.getElementById('rec-due').value, note: document.getElementById('rec-note').value.trim() });
+      e.target.reset(); saveState(); closeAllModals(); showToast('Créance ajoutée.'); renderCurrentTab();
+    }
+    function handleCashMove(e) {
+      e.preventDefault();
+      const type = document.getElementById('cash-type').value, amt = Number(document.getElementById('cash-amount').value), note = document.getElementById('cash-note').value.trim();
+      if (type === 'personal') { state.cash -= amt; state.personalWithdrawn = (state.personalWithdrawn||0) + amt; addTx('expense', `Perso : ${note}`, -amt); }
+      else if (type === 'expense') { state.cash -= amt; addTx('expense', `Charge : ${note}`, -amt); }
+      else { state.cash += amt; addTx('sale', `Apport : ${note}`, amt); }
+      e.target.reset(); saveState(); closeAllModals(); showToast('Mouvement enregistré.'); renderCurrentTab();
     }
 
     function renderAdvisor(el) {
@@ -853,7 +965,7 @@
 
     function openRepayModal(kind, id) {
       const item = kind === 'debt' ? state.debts.find(x => x.id === id) : state.receivables.find(x => x.id === id);
-      const rem = Math.max(0, (kind === 'debt' ? item.initial : item.amount) - item.paid);
+      const rem = kind === 'debt' ? debtRemaining(item) : Math.max(0, item.amount - item.paid);
       const firstId = getAllProductsSorted()[0]?.id || 'p1';
       document.getElementById('repay-kind').value = kind; document.getElementById('repay-id').value = id;
       document.getElementById('repay-title').textContent = kind === 'debt' ? 'Rembourser une dette' : 'Encaisser une créance';
@@ -891,7 +1003,7 @@
         state.cash += kind === 'debt' ? -amt : amt;
         addTx('debt', `${kind==='debt'?'Remb.':'Encaiss.'} ${item.creditor || item.person}`, kind === 'debt' ? -amt : amt);
       }
-      item.paid += amt;
+      const maxRem = kind === 'debt' ? debtRemaining(item) : Math.max(0, item.amount - item.paid); item.paid += Math.min(amt, maxRem);
       e.target.reset();
       repayLines = [{ prodId: getAllProductsSorted()[0]?.id || 'p1', qty: 1 }];
       saveState(); closeAllModals(); showToast('Règlement enregistré.'); renderCurrentTab();
@@ -938,13 +1050,11 @@
     window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
       if (!sbClient) return;
-      try {
-        const { data: { session } } = await sbClient.auth.getSession();
-        if (session?.user) {
-          try { await loadUserData(session.user); } catch { state = getZeroState([], session.user.email); }
-          enterApp(session.user);
-        }
-      } catch {}
+      // Sécurité : toujours exiger une authentification explicite à chaque chargement / actualisation
+      try { await sbClient.auth.signOut({ scope: 'local' }); } catch {}
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
     });
   </script>
 </body>
