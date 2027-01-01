@@ -703,14 +703,15 @@
       const recs = getSmartRecommendations();
       const topRec = recs[0];
 
-      // Vrai solde de caisse formaté avec mention explicite
       const cashVal = Math.round(Number(state.cash) || 0);
-      const cashDisplay = cashVal < 0
-        ? `- ${Math.abs(cashVal).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA (solde négatif)`
-        : cashVal > 0
-          ? `+ ${cashVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA (solde positif)`
-          : `0 FCFA`;
-      const cashClass = cashVal < 0 ? 'text-rose-300' : cashVal > 0 ? 'text-emerald-200' : 'text-white';
+      const cashAbs = Math.abs(cashVal).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      let cashHtml = `<strong class="text-white">0 FCFA</strong>`;
+      if (cashVal < 0) {
+        cashHtml = `<strong class="text-white">- ${cashAbs} FCFA <span class="text-rose-400 font-semibold">(solde négatif)</span></strong>`;
+      } else if (cashVal > 0) {
+        cashHtml = `<strong class="text-white">+ ${cashAbs} FCFA <span class="text-emerald-300 font-semibold">(solde positif)</span></strong>`;
+      }
+
       const capClass = m.commercialCapital < 0 ? 'text-rose-300' : 'text-white';
 
       el.innerHTML = `
@@ -720,7 +721,7 @@
           <div class="grid grid-cols-2 gap-2 pt-3 border-t border-emerald-700/60 text-xs">
             <div>
               <span class="text-[10px] text-emerald-300 block">Caisse</span>
-              <strong class="${cashClass}">${cashDisplay}</strong>
+              ${cashHtml}
             </div>
             <div><span class="text-[10px] text-emerald-300 block">Prélevé perso</span><strong class="text-gold-300">${fmt(state.personalWithdrawn)}</strong></div>
           </div>
