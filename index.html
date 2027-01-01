@@ -375,6 +375,8 @@
     }
 
     let state = getZeroState(), currentUser = null, authMode = 'login';
+    var advisorQuestion = '', advisorAiReply = '', advisorAiLoading = false, advisorAiError = '';
+    const ADVISOR_FN_URL = 'https://foaazckuwsdtctxscgjn.supabase.co/functions/v1/advisor-ai';
     let currentTab = 'dashboard', currentOpMode = 'sale', idleTimer = null, isLocked = false;
     var swapGiveLines = [{ prodId: 'p1', qty: 1 }], swapGetLines = [{ prodId: 'p1', qty: 1 }];
     var downlineLines = [{ prodId: 'p1', qty: 1 }], repayLines = [{ prodId: 'p1', qty: 1 }];
@@ -883,11 +885,121 @@
       e.target.reset(); saveState(); closeAllModals(); showToast('Mouvement enregistré.'); renderCurrentTab();
     }
 
+    function buildAdvisorSnapshot() {
+      const m = computeMetrics();
+      const cities = state.config?.cities || [];
+      const cityStocks = Object.fromEntries(cities.map(c => [
+        c,
+        (state.products || []).reduce((s, p) => s + (Number(p.stocks?.[c] || 0) * (Number(p.buy) || 0)), 0)
+      ]));
+      return {
+        date: todayStr(),
+        cities,
+        cash: Number(state.cash || 0),
+        personalWithdrawn: Number(state.personalWithdrawn || 0),
+        pvValidated: Number(state.pvValidated || 0),
+        pvPending: Number(state.pvPending || 0),
+        metrics: {
+          totalStockVal: m.totalStockVal,
+          totalUnits: m.totalUnits,
+          totalDebts: m.totalDebts,
+          totalReceivables: m.totalReceivables,
+          salesSum: m.salesSum,
+          purchasesSum: m.purchasesSum,
+          commercialCapital: m.commercialCapital
+        },
+        cityStocks,
+        debts: (state.debts || []).slice(0, 15).map(d => ({
+          creditor: d.creditor,
+          remaining: debtRemaining(d),
+          due: d.due || null
+        })),
+        receivables: (state.receivables || []).slice(0, 15).map(r => ({
+          person: r.person,
+          remaining: Math.max(0, (Number(r.amount) || 0) - (Number(r.paid) || 0)),
+          due: r.due || null
+        })),
+        recentTransactions: (state.transactions || []).slice(0, 20).map(t => ({
+          date: t.date,
+          type: t.type,
+          desc: t.desc,
+          amount: t.amount
+        })),
+        localAlerts: getSmartRecommendations().map(r => ({ level: r.level, title: r.title, text: r.text }))
+      };
+    }
+
+    async function askAdvisorAI(customQuestion = null) {
+      if (customQuestion !== null) advisorQuestion = customQuestion;
+      advisorAiError = '';
+      if (!navigator.onLine) {
+        advisorAiError = 'Mode hors ligne : diagnostic local conservé.';
+        renderCurrentTab();
+        return;
+      }
+      if (!sbClient) {
+        advisorAiError = 'Client Supabase indisponible : diagnostic local conservé.';
+        renderCurrentTab();
+        return;
+      }
+      advisorAiLoading = true;
+      renderCurrentTab();
+      try {
+        const { data: { session } } = await sbClient.auth.getSession();
+        if (!session?.access_token) {
+          advisorAiError = 'Session expirée : reconnectez-vous pour utiliser l’IA.';
+          return;
+        }
+        const res = await fetch(ADVISOR_FN_URL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            snapshot: buildAdvisorSnapshot(),
+            question: advisorQuestion.trim() || 'Diagnostique la situation actuelle de mon business et donne 3 actions prioritaires chiffrées.'
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          advisorAiError = data?.error || `Erreur IA (${res.status}). Règles locales actives.`;
+          return;
+        }
+        advisorAiReply = data?.reply || 'Aucune réponse générée.';
+        showToast('Analyse IA mise à jour.');
+      } catch {
+        advisorAiError = 'Impossible de joindre advisor-ai. Règles locales actives.';
+      } finally {
+        advisorAiLoading = false;
+        renderCurrentTab();
+      }
+    }
+
     function renderAdvisor(el) {
       const m = computeMetrics();
       const recs = getSmartRecommendations();
       el.innerHTML = `
-        <h2 class="text-base font-bold text-slate-900">Conseiller Intelligent</h2>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900">Conseiller Intelligent</h2>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Gemini + Règles</span>
+        </div>
+
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2.5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <label for="advisor-question-input" class="text-xs font-bold text-slate-800">Analyse IA connectée à votre base</label>
+            <button type="button" onclick="askAdvisorAI()" ${advisorAiLoading ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold-300"></i>
+              <span>${advisorAiLoading ? 'Analyse...' : 'Analyser avec l’IA'}</span>
+            </button>
+          </div>
+          <input id="advisor-question-input" type="text" value="${esc(advisorQuestion)}" oninput="advisorQuestion=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();askAdvisorAI();}" placeholder="Ex : Quelle dette solder en premier ? Comment relancer mon stock ?" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs outline-none" />
+          ${advisorAiError ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800">${esc(advisorAiError)}</div>` : ''}
+          ${advisorAiReply ? `
+            <div class="p-3 rounded-xl bg-emerald-950 text-emerald-50 text-xs leading-relaxed whitespace-pre-line border border-gold-500/30">${esc(advisorAiReply)}</div>
+          ` : `<p class="text-[11px] text-slate-500">Cliquez sur <strong>Analyser avec l’IA</strong> pour un avis personnalisé basé sur vos chiffres en temps réel.</p>`}
+        </div>
+
         <div class="space-y-2.5">
           ${recs.map(r => `
             <div class="p-3.5 rounded-2xl border ${r.level==='high'?'bg-rose-50 border-rose-200':r.level==='med'?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'}">
