@@ -248,460 +248,130 @@
       { id: 'p17', name: 'Gel rafraichissant et apaisant à base de plantes 20g', buy: 3980, sell: 4500, pv: 3.0 },
       { id: 'p18', name: 'Artemesia Savon liquide Antivirus détergent 1L', buy: 9000, sell: 12000, pv: 6.0 },
       { id: 'p19', name: 'Rejuvenating lotion 165ml (lait rajeunissant)', buy: 3800, sell: 5000, pv: 3.8 },
-      <form onsubmit="handleAddLocation(event)" class="flex gap-2">
-        <input id="loc-name" required placeholder="Ex : Douala, Kribi, Dépôt Maison..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Ajouter</button>
-      </form>
-      <div id="loc-list" class="space-y-2 text-xs"></div>
-    </div>
-
-    <div id="modal-edit-stock" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-3"><h3 id="edit-stock-title" class="text-base font-bold">Ajuster le stock</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleSaveStockEdit(event)" class="space-y-3 text-sm">
-        <input id="edit-stock-prod-id" type="hidden" />
-        <div id="edit-stock-cities" class="space-y-2"></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Motif de correction</label><input id="edit-stock-reason" required placeholder="Ex : erreur de saisie, inventaire..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer la correction</button>
-      </form>
-    </div>
-
-    <div id="modal-add-product" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-3"><h3 id="prod-modal-title" class="text-base font-bold">Produit catalogue</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleSaveProduct(event)" class="space-y-3 text-sm">
-        <input id="prod-edit-id" type="hidden" />
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nom</label><input id="prod-name" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Achat</label><input id="prod-buy" type="number" required min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Détail</label><input id="prod-sell" type="number" required min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">PV</label><input id="prod-pv" type="number" required step="0.1" min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
-      </form>
-    </div>
-
-    <div id="modal-rdv" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter space-y-3">
-      <div class="flex justify-between items-center"><h3 class="text-base font-bold">Rendez-vous</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleAddRdv(event)" class="grid grid-cols-2 gap-2">
-        <input id="rdv-client" required placeholder="Client / Prospect" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-        <input id="rdv-date" type="date" required class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-        <select id="rdv-city" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"></select>
-        <input id="rdv-topic" placeholder="Objet" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-        <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Ajouter</button>
-      </form>
-      <div id="rdv-list" class="space-y-1.5"></div>
-    </div>
-
-    <div id="modal-repay" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-3"><h3 id="repay-title" class="text-base font-bold">Règlement</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleRepaySubmit(event)" class="space-y-3 text-sm">
-        <input id="repay-kind" type="hidden" /><input id="repay-id" type="hidden" />
-        <p id="repay-info" class="text-xs text-slate-600 bg-slate-100 p-2.5 rounded-xl"></p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Mode de règlement</label>
-          <select id="repay-mode" onchange="toggleRepayMode()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
-            <option value="cash">Espèces / Mobile Money</option>
-            <option value="products">En produits (retour / remise stock)</option>
-          </select>
-        </div>
-        <div id="repay-cash-box">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label>
-          <input id="repay-amount" type="number" min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
-        </div>
-        <div id="repay-prod-box" class="hidden space-y-2">
-          <div class="grid grid-cols-3 gap-2">
-            <select id="repay-city" class="px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs"></select>
-            <select id="repay-basis" class="col-span-2 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs">
-              <option value="buy">Valorisation prix d'achat</option>
-              <option value="sell">Valorisation prix détail</option>
-            </select>
-          </div>
-          <div id="repay-lines" class="space-y-1.5"></div>
-          <button type="button" onclick="addRepayLine()" class="text-xs font-semibold text-emerald-700">+ Ajouter un produit</button>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
-      </form>
-    </div>
-
-    <div id="modal-backup" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4"><h3 class="text-base font-bold">Sauvegarde & Historique</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <div class="grid grid-cols-3 gap-2 mb-4">
-        <button onclick="exportDataJSON()" class="py-2.5 px-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Exporter</button>
-        <button onclick="document.getElementById('import-json-file').click()" class="py-2.5 px-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Importer</button>
-        <button onclick="resetAllData()" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Zéro</button>
-      </div>
-      <input id="import-json-file" type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
-      <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
-    </div>
-  </div>
-
-  <script>
-    const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
-    const STORAGE_PREFIX = 'lbm_v12_';
-    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-
-    const sbClient = (window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL))
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-    // Grille tarifaire Longrich Cameroun (Mars 2026) — complète & corrigée
-    const INITIAL_PRODUCTS = [
-      { id: 'p1', name: 'Anti-transpirant / Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5 },
-      { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3.0 },
-      { id: 'p3', name: 'Gel douche hydratant à base de plantes (300ml)', buy: 6600, sell: 8000, pv: 6.0 },
-      { id: 'p4', name: "Gel de douche à l'huile d'olive 1L", buy: 9000, sell: 12000, pv: 8.0 },
-      { id: 'p5', name: 'Gel de douche à la bile de serpent (380ml)', buy: 6980, sell: 8500, pv: 4.0 },
-      { id: 'p6', name: 'Eau de toilette pour femme', buy: 9000, sell: 12000, pv: 7.0 },
-      { id: 'p7', name: 'Eau de toilette pour homme', buy: 9000, sell: 12000, pv: 7.0 },
-      { id: 'p8', name: 'Savon au charbon de bambou 100g x 3', buy: 6000, sell: 7500, pv: 6.0 },
-      { id: 'p9', name: 'Savon au thé blanc 100g', buy: 3500, sell: 4500, pv: 2.8 },
-      { id: 'p10', name: 'Shampoing traitant (300ml)', buy: 6300, sell: 8000, pv: 6.0 },
-      { id: 'p11', name: 'Shampoing au thé blanc', buy: 3200, sell: 4500, pv: 3.2 },
-      { id: 'p12', name: 'Lait corporel à base de placenta de brebis_SOD (200ml)', buy: 4200, sell: 5500, pv: 4.0 },
-      { id: 'p13', name: 'Pâte dentifrice au Thé Blanc (200g)', buy: 3600, sell: 4500, pv: 3.5 },
-      { id: 'p14', name: 'Pâte dentifrice au Thé Blanc (100g)', buy: 1800, sell: 2500, pv: 1.2 },
-      { id: 'p15', name: 'Spray anti-moustiques (Arôme de Fleurs et Fruits) (195ml)', buy: 3600, sell: 4500, pv: 3.5 },
-      { id: 'p16', name: 'Crème à mains Réparatrice Q10 (100g)', buy: 3600, sell: 4500, pv: 3.5 },
-      { id: 'p17', name: 'Gel rafraichissant et apaisant à base de plantes 20g', buy: 3980, sell: 4500, pv: 3.0 },
-      { id: 'p18', name: 'Artemesia Savon liquide Antivirus détergent 1L', buy: 9000, sell: 12000, pv: 6.0 },
-      { id: 'p19', name: 'Rejuvenating lotiocloseAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleAddLocation(event)" class="flex gap-2">
-        <input id="loc-name" required placeholder="Ex : Douala, Kribi, Dépôt Maison..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Ajouter</button>
-      </form>
-      <div id="loc-list" class="space-y-2 text-xs"></div>
-    </div>
-
-    <div id="modal-edit-stock" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-3"><h3 id="edit-stock-title" class="text-base font-bold">Ajuster le stock</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleSaveStockEdit(event)" class="space-y-3 text-sm">
-        <input id="edit-stock-prod-id" type="hidden" />
-        <div id="edit-stock-cities" class="space-y-2"></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Motif de correction</label><input id="edit-stock-reason" required placeholder="Ex : erreur de saisie, inventaire..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer la correction</button>
-      </form>
-    </div>
-
-    <div id="modal-add-product" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-3"><h3 id="prod-modal-title" class="text-base font-bold">Produit catalogue</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleSaveProduct(event)" class="space-y-3 text-sm">
-        <input id="prod-edit-id" type="hidden" />
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nom</label><input id="prod-name" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Achat</label><input id="prod-buy" type="number" required min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Détail</label><input id="prod-sell" type="number" required min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">PV</label><input id="prod-pv" type="number" required step="0.1" min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
-      </form>
-    </div>
-
-    <div id="modal-rdv" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter space-y-3">
-      <div class="flex justify-between items-center"><h3 class="text-base font-bold">Rendez-vous</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleAddRdv(event)" class="grid grid-cols-2 gap-2">
-        <input id="rdv-client" required placeholder="Client / Prospect" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-        <input id="rdv-date" type="date" required class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-        <select id="rdv-city" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"></select>
-        <input id="rdv-topic" placeholder="Objet" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-        <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Ajouter</button>
-      </form>
-      <div id="rdv-list" class="space-y-1.5"></div>
-    </div>
-
-    <div id="modal-repay" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-3"><h3 id="repay-title" class="text-base font-bold">Règlement</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <form onsubmit="handleRepaySubmit(event)" class="space-y-3 text-sm">
-        <input id="repay-kind" type="hidden" /><input id="repay-id" type="hidden" />
-        <p id="repay-info" class="text-xs text-slate-600 bg-slate-100 p-2.5 rounded-xl"></p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Mode de règlement</label>
-          <select id="repay-mode" onchange="toggleRepayMode()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
-            <option value="cash">Espèces / Mobile Money</option>
-            <option value="products">En produits (retour / remise stock)</option>
-          </select>
-        </div>
-        <div id="repay-cash-box">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label>
-          <input id="repay-amount" type="number" min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
-        </div>
-        <div id="repay-prod-box" class="hidden space-y-2">
-          <div class="grid grid-cols-3 gap-2">
-            <select id="repay-city" class="px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs"></select>
-            <select id="repay-basis" class="col-span-2 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs">
-              <option value="buy">Valorisation prix d'achat</option>
-              <option value="sell">Valorisation prix détail</option>
-            </select>
-          </div>
-          <div id="repay-lines" class="space-y-1.5"></div>
-          <button type="button" onclick="addRepayLine()" class="text-xs font-semibold text-emerald-700">+ Ajouter un produit</button>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
-      </form>
-    </div>
-
-    <div id="modal-backup" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4"><h3 class="text-base font-bold">Sauvegarde & Historique</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-      <div class="grid grid-cols-3 gap-2 mb-4">
-        <button onclick="exportDataJSON()" class="py-2.5 px-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Exporter</button>
-        <button onclick="document.getElementById('import-json-file').click()" class="py-2.5 px-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Importer</button>
-        <button onclick="resetAllData()" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Zéro</button>
-      </div>
-      <input id="import-json-file" type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
-      <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
-    </div>
-  </div>
-
-  <script>
-    const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
-    const STORAGE_PREFIX = 'lbm_v11_';
-    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-
-    const sbClient = (window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL))
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-    // Grille tarifaire Longrich Cameroun (Mars 2026) — stocks initialisés à 0
-    const INITIAL_PRODUCTS = [
-      { id: 'p1', name: 'Anti-transpirant / Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5 },
-      { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3.0 },
-      { id: 'p3', name: 'Gel douche hydratant à base de plantes (300ml)', buy: 6600, sell: 8000, pv: 6.0 },
-      { id: 'p4', name: "Gel de douche à l'huile d'olive 1L", buy: 9000, sell: 12000, pv: 8.0 },
-      { id: 'p5', name: 'Gel de douche à la bile de serpent (380ml)', buy: 6980, sell: 8500, pv: 4.0 },
-      { id: 'p6', name: 'Eau de toilette pour femme', buy: 9000, sell: 12000, pv: 7.0 },
-      { id: 'p7', name: 'Eau de toilette pour homme', buy: 9000, sell: 12000, pv: 7.0 },
-      { id: 'p8', name: 'Savon au charbon de bambou 100g x 3', buy: 6000, sell: 7500, pv: 6.0 },
-      { id: 'p9', name: 'Savon au thé blanc 100g', buy: 3500, sell: 4500, pv: 2.8 },
-      { id: 'p10', name: 'Shampoing traitant (300ml)', buy: 6300, sell: 8000, pv: 6.0 },
-      { id: 'p11', name: 'Shampoing au thé blanc', buy: 3200, sell: 4500, pv: 32.0 },
-      { id: 'p12', name: 'Lait corporel à base de placenta de brebis_SOD (200ml)', buy: 4200, sell: 5500, pv: 4.0 },
-      { id: 'p13', name: 'Pâte dentifrice au Thé Blanc (200g)', buy: 3600, sell: 4500, pv: 3.5 },
-      { id: 'p14', name: 'Pâte dentifrice au Thé Blanc (100g)', buy: 1800, sell: 2500, pv: 1.2 },
-      { id: 'p15', name: 'Spray anti-moustiques (Arôme de Fleurs et Fruits) (195ml)', buy: 3600, sell: 4500, pv: 3.5 },
-      { id: 'p16', name: 'Crème à mains Réparatrice Q10 (100g)', buy: 3600, sell: 4500, pv: 3.5 },
-      { id: 'p17', name: 'Gel rafraichissant et apaisant à base de plantes 20g', buy: 3980, sell: 4500, pv: 3.0 },
-      { id: 'p18', name: 'Artemesia Savon liquide Antivirus détergent 1L', buy: 9000, sell: 12000, pv: 6.0 },
-      { id: 'p19', name: 'Rejuvenating le')" data-tab="finance" class="nav-btn flex flex-col items-center justify-center space-y-1 text-slate-400">
-          <i data-lucide="wallet" class="w-5 h-5"></i>
-          <span class="text-[10px] font-medium">Caisse</span>
-        </button>
-        <button onclick="switchTab('advisor')" data-tab="advisor" class="nav-btn flex flex-col items-center justify-center space-y-1 text-slate-400 relative">
-          <i data-lucide="sparkles" class="w-5 h-5"></i>
-          <span class="text-[10px] font-medium">Conseils</span>
-          <span id="advisor-dot" class="hidden absolute top-2.5 right-4 w-2 h-2 bg-rose-500 rounded-full"></span>
-        </button>
-      </div>
-    </nav>
-  </div>
-
-  <!-- TOAST -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs w-full px-4">
-    <div class="bg-emerald-950 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 border border-gold-500/40">
-      <i data-lucide="check-circle-2" class="w-4 h-4 text-gold-400 shrink-0"></i>
-      <span id="toast-msg">Opération enregistrée</span>
-    </div>
-  </div>
-
-  <!-- MODALES -->
-  <div id="modal-overlay" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden flex items-end justify-center" onclick="if(event.target.id==='modal-overlay')closeAllModals()">
-    <div id="modal-add-product" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-base font-bold text-slate-900">Ajouter un produit</h3>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form onsubmit="handleAddProduct(event)" class="space-y-3 text-sm">
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nom</label><input id="prod-name" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Achat</label><input id="prod-buy" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Détail</label><input id="prod-sell" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">PV</label><input id="prod-pv" type="number" required step="0.1" min="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        </div>
-        <div id="prod-cities-wrap" class="grid grid-cols-2 gap-2"></div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
-      </form>
-    </div>
-
-    <div id="modal-transfer" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-base font-bold text-slate-900">Transfert Inter-villes</h3>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form onsubmit="handleTransferStock(event)" class="space-y-3 text-sm">
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit</label><select id="tr-product" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white"></select></div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">De</label><select id="tr-from" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white"></select></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Vers</label><select id="tr-to" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white"></select></div>
-        </div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="tr-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
-      </form>
-    </div>
-
-    <div id="modal-cash" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-base font-bold text-slate-900">Mouvement Caisse & Juge</h3>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form onsubmit="handleManualCash(event)" class="space-y-3 text-sm">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Type</label>
-          <select id="cash-type" onchange="evaluateCashPreview()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
-            <option value="personal_expense">Dépense personnelle / plaisir (-)</option>
-            <option value="commercial_expense">Charge commerciale / formation (-)</option>
-            <option value="manual_income">Entrée / Apport capital (+)</option>
-          </select>
-        </div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label><input id="cash-amount" type="number" required min="50" oninput="evaluateCashPreview()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Motif</label><input id="cash-desc" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <div id="cash-verdict" class="hidden p-3 rounded-xl text-xs font-medium border"></div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
-      </form>
-    </div>
-
-    <div id="modal-debt" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-base font-bold text-slate-900">Nouvelle dette (Emprunt)</h3>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form onsubmit="handleAddDebt(event)" class="space-y-3 text-sm">
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Créancier</label><input id="debt-creditor" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant</label><input id="debt-amount" type="number" required min="100" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Échéance</label><input id="debt-due" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-rose-700 text-white font-semibold">Ajouter</button>
-      </form>
-    </div>
-
-    <div id="modal-loan" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-base font-bold text-slate-900">Nouveau prêt extérieur</h3>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form onsubmit="handleAddLoan(event)" class="space-y-3 text-sm">
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Emprunteur</label><input id="loan-person" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant</label><input id="loan-amount" type="number" required min="100" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Retour prévu</label><input id="loan-due" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Enregistrer</button>
-      </form>
-    </div>
-
-    <div id="modal-repay" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4">
-        <h3 id="repay-title" class="text-base font-bold text-slate-900">Versement</h3>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form onsubmit="handleRepaySubmit(event)" class="space-y-3 text-sm">
-        <input id="repay-kind" type="hidden" /><input id="repay-id" type="hidden" />
-        <p id="repay-info" class="text-xs text-slate-600 bg-slate-100 p-2.5 rounded-xl"></p>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Montant (FCFA)</label><input id="repay-amount" type="number" required min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
-      </form>
-    </div>
-
-    <div id="modal-proof" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-3">
-        <div><h3 id="proof-title" class="text-base font-bold text-slate-900">Justificatif</h3><p id="proof-meta" class="text-xs text-slate-500"></p></div>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <img id="proof-img" src="" alt="Justificatif" class="w-full rounded-2xl border border-slate-200" />
-    </div>
-
-    <div id="modal-backup" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto modal-enter">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-base font-bold text-slate-900">Sauvegarde & Historique</h3>
-        <button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="grid grid-cols-3 gap-2 mb-4">
-        <button onclick="exportDataJSON()" class="py-2.5 px-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Exporter</button>
-        <button onclick="document.getElementById('import-json-file').click()" class="py-2.5 px-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Importer</button>
-        <button onclick="resetAllData()" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Zéro</button>
-      </div>
-      <input id="import-json-file" type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
-      <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
-    </div>
-  </div>
-
-  <script>
-    const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_tUASJdXz_78ukIk2WEWc7A_TOMxpHoR';
-    const STORAGE_PREFIX = 'lbm_v9_';
-    const sbClient = (window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL))
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-    const INITIAL_PRODUCTS = [
-      { id: 'p1', name: 'Anti-transpirant Roll On (50ml)', buy: 3300, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
-      { id: 'p2', name: 'Parfum de Bouche (15g)', buy: 3000, sell: 4000, pv: 3.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
-      { id: 'p3', name: 'Gel douche hydratant (300ml)', buy: 6600, sell: 8000, pv: 6.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
-      { id: 'p4', name: 'Savon charbon de bambou (x3)', buy: 6000, sell: 7500, pv: 6.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
-      { id: 'p5', name: 'Pâte dentifrice Thé Blanc (200g)', buy: 3600, sell: 4500, pv: 3.5, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
-      { id: 'p6', name: 'Vin rouge (Ondes orageuses)', buy: 25000, sell: 30000, pv: 18.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
-      { id: 'p7', name: 'Serviettes hygiéniques mixtes 2024', buy: 54000, sell: 67500, pv: 50.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } },
-      { id: 'p8', name: 'Gobelet Alcalin (400ml)', buy: 48000, sell: 60000, pv: 45.0, stocks: { 'Yaoundé': 0, 'Bafoussam': 0 } }
+      { id: 'p20', name: 'Snake oil 80ml (huile de serpent)', buy: 3400, sell: 5000, pv: 3.0 },
+      { id: 'p21', name: 'Snake oil serum 120ml (huile de serpent)', buy: 5988, sell: 8000, pv: 3.6 },
+      { id: 'p22', name: 'Lotion réparatrice de peau (acide hyaluronique)', buy: 6600, sell: 8500, pv: 4.4 },
+      { id: 'p23', name: 'Spray multiaction', buy: 2800, sell: 3500, pv: 1.7 },
+      { id: 'p24', name: 'Bébé Poudre à base de maïs', buy: 6300, sell: 8000, pv: 6.0 },
+      { id: 'p25', name: 'Bébé 2 en 1 Shampoing et gel douche', buy: 7000, sell: 8500, pv: 5.0 },
+      { id: 'p26', name: 'Kit de voyages et hôtels', buy: 598, sell: 1000, pv: 0.3 },
+      { id: 'p27', name: 'Brosse à dents pour enfant', buy: 1500, sell: 2000, pv: 1.0 },
+      { id: 'p28', name: 'Brosse à dents pour adulte', buy: 1100, sell: 1600, pv: 1.0 },
+      { id: 'p30', name: 'Glucosamine (Arthro)', buy: 19200, sell: 24000, pv: 20.0 },
+      { id: 'p31', name: 'Calcium (100 Comprimés)', buy: 10800, sell: 13500, pv: 11.0 },
+      { id: 'p32', name: 'Café au Cordyceps Militaris', buy: 5000, sell: 7000, pv: 3.0 },
+      { id: 'p33', name: 'Dreamy beauty capsules (Mengqian - fertilité femme)', buy: 24000, sell: 30000, pv: 20.0 },
+      { id: 'p34', name: 'Leo Power (Libao - fertilité homme)', buy: 24000, sell: 30000, pv: 20.0 },
+      { id: 'p35', name: 'Berry oil', buy: 30000, sell: 37500, pv: 30.0 },
+      { id: 'p36', name: 'Vitamine C', buy: 10000, sell: 12000, pv: 8.0 },
+      { id: 'p37', name: 'Chondropeptide de Collagène', buy: 12000, sell: 15000, pv: 8.0 },
+      { id: 'p38', name: 'Liqueur de Santé', buy: 12000, sell: 15000, pv: 9.0 },
+      { id: 'p39', name: 'Boisson énergisante 250ml', buy: 1400, sell: 2000, pv: 0.5 },
+      { id: 'p40', name: 'Cordyceps militaris (60 capsules)', buy: 72000, sell: 90000, pv: 70.0 },
+      { id: 'p41', name: 'Prébiotique Soja, 15 sachets', buy: 9288, sell: 12000, pv: 6.5 },
+      { id: 'p42', name: 'NMN (60 gélules)', buy: 69000, sell: 85000, pv: 50.0 },
+      { id: 'p43', name: 'Apple Enzyme', buy: 13800, sell: 17000, pv: 10.0 },
+      { id: 'p44', name: 'Sleep compound (Sea buckthorn & Jujube seed)', buy: 13800, sell: 17000, pv: 10.0 },
+      { id: 'p45', name: 'Thé Tension et Glycémie (marron)', buy: 6000, sell: 7500, pv: 5.0 },
+      { id: 'p46', name: 'Thé détoxification et entretien (vert)', buy: 6000, sell: 7500, pv: 5.0 },
+      { id: 'p47', name: 'Thé Minceur (rose)', buy: 6000, sell: 7500, pv: 5.0 },
+      { id: 'p48', name: 'Vin rouge (Ondes orageuses)', buy: 25000, sell: 30000, pv: 18.0 },
+      { id: 'p49', name: 'Serviettes Hygiéniques Magnétiques 2024 (Nuit 19 packs/Carton)', buy: 54000, sell: 67500, pv: 50.0 },
+      { id: 'p50', name: 'Serviettes Hygiéniques Magnétiques mixtes 2024 (4 en 1)', buy: 54000, sell: 67500, pv: 50.0 },
+      { id: 'p51', name: 'Protège-Slip Magnétique 2024 (16 packs/Carton)', buy: 54000, sell: 67000, pv: 50.0 },
+      { id: 'p53', name: 'Marmite Energétique (24CM)', buy: 184000, sell: 210000, pv: 170.0 },
+      { id: 'p54', name: 'Gobelet Alcalin (400ml)', buy: 48000, sell: 60000, pv: 45.0 },
+      { id: 'p55', name: 'Chaussure énergétique femme', buy: 360000, sell: 450000, pv: 240.0 },
+      { id: 'p56', name: 'Chaussure énergétique homme', buy: 420000, sell: 520000, pv: 300.0 },
+      { id: 'p58', name: 'Pack Combo 1 (Dentifrice + SOD + Savon + Anti-moustique + 2 Crèmes mains)', buy: 24000, sell: 24000, pv: 4.0 },
+      { id: 'p59', name: 'Pack Combo 2 (Gobelet + Shampoing + Gel douche + Carton savon + SOD + Crèmes + Dentifrice + Spray)', buy: 90000, sell: 90000, pv: 60.0 },
+      { id: 'p60a', name: 'Option 1 (120PV)', buy: 150000, sell: 150000, pv: 120.0 },
+      { id: 'p60b', name: 'Option 2 (120PV)', buy: 150000, sell: 150000, pv: 120.0 },
+      { id: 'p61', name: 'Pack VIP (240PV)', buy: 330000, sell: 330000, pv: 240.0 },
+      { id: 'p62', name: 'Kit de Démonstration', buy: 21000, sell: 21000, pv: 0.0 },
+      { id: 'p63', name: 'Réactif de pH et Carte de Comparaison', buy: 600, sell: 600, pv: 0.0 },
+      { id: 'p64', name: 'Emballage plastique Longrich (100)', buy: 3300, sell: 3300, pv: 0.0 }
     ];
+
+    // Fusionne les produits manquants de la grille officielle dans un état importé/sauvegardé
+    function mergeCatalogProducts(existingProducts, cities) {
+      const list = Array.isArray(existingProducts) ? [...existingProducts] : [];
+      const seenIds = new Set(list.map(p => p.id));
+      const seenNames = new Set(list.map(p => String(p.name || '').trim().toLowerCase()));
+      INITIAL_PRODUCTS.forEach(p => {
+        if (!seenIds.has(p.id) && !seenNames.has(p.name.trim().toLowerCase())) {
+          list.push({ ...p, stocks: Object.fromEntries(cities.map(c => [c, 0])) });
+        }
+      });
+      list.forEach(p => {
+        p.stocks = p.stocks || {};
+        cities.forEach(c => { if (p.stocks[c] == null) p.stocks[c] = 0; });
+      });
+      return list;
+    }
 
     function getZeroState(cities = ['Yaoundé', 'Bafoussam'], owner = '') {
       const cleanCities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
-      const products = INITIAL_PRODUCTS.map(p => {
-        const stocks = {};
-        cleanCities.forEach(c => stocks[c] = 0);
-        return { ...p, stocks };
-      });
       return {
         config: { owner, cities: cleanCities },
-        cash: 0,
-        personalWithdrawn: 0,
-        pvValidated: 0,
-        pvPending: 0,
-        products,
-        debts: [],
-        receivables: [],
-        rdvs: [],
-        proofs: [],
-        transactions: [],
-        pendingSync: 0
+        cash: 0, personalWithdrawn: 0, pvValidated: 0, pvPending: 0,
+        products: INITIAL_PRODUCTS.map(p => ({ ...p, stocks: Object.fromEntries(cleanCities.map(c => [c, 0])) })),
+        debts: [], receivables: [], rdvs: [], proofs: [], transactions: [], pendingSync: 0
       };
     }
 
-    let state = getZeroState(), currentUser = null, authMode = 'login', pendingVerifyEmail = '';
-    let currentTab = 'dashboard', currentOpMode = 'sale', toastTimer = null;
+    let state = getZeroState(), currentUser = null, authMode = 'login';
+    let currentTab = 'dashboard', currentOpMode = 'sale', idleTimer = null, isLocked = false;
+    var swapGiveLines = [{ prodId: 'p1', qty: 1 }], swapGetLines = [{ prodId: 'p1', qty: 1 }];
+    var downlineLines = [{ prodId: 'p1', qty: 1 }], repayLines = [{ prodId: 'p1', qty: 1 }];
 
     const fmt = (n) => Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
-    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const todayStr = () => new Date().toISOString().split('T')[0];
 
     function showToast(msg) {
       const el = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 2600);
     }
+
+    function resetIdleTimer() {
+      if (!currentUser || isLocked) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { isLocked = true; document.getElementById('lock-gate').classList.remove('hidden'); }, IDLE_TIMEOUT_MS);
+    }
+    function unlockSession() { isLocked = false; document.getElementById('lock-gate').classList.add('hidden'); resetIdleTimer(); }
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => window.addEventListener(ev, resetIdleTimer, { passive: true }));
 
     function toggleAuthMode() {
       authMode = authMode === 'login' ? 'signup' : 'login';
       const isSignup = authMode === 'signup';
-      document.getElementById('auth-subtitle').textContent = isSignup ? 'Créez votre compte personnel' : 'Connectez-vous pour accéder à votre espace';
+      const errBox = document.getElementById('auth-error');
+      errBox.className = 'hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs';
+      errBox.textContent = '';
       document.getElementById('signup-extra').classList.toggle('hidden', !isSignup);
       document.getElementById('auth-submit-btn').textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
       document.getElementById('auth-switch-text').textContent = isSignup ? 'Déjà un compte ?' : 'Pas encore de compte ?';
       document.getElementById('auth-switch-btn').textContent = isSignup ? 'Se connecter' : 'Créer un compte';
-      document.getElementById('auth-error').classList.add('hidden');
-    }
-
-    function showAuthError(msg) { const b = document.getElementById('auth-error'); b.textContent = msg; b.classList.remove('hidden'); }
-    function backToLoginFromVerify() { document.getElementById('verify-gate').classList.add('hidden'); document.getElementById('auth-gate').classList.remove('hidden'); }
-    async function resendConfirmationEmail() {
-      if (!sbClient || !pendingVerifyEmail) return;
-      const { error } = await sbClient.auth.resend({ type: 'signup', email: pendingVerifyEmail });
-      if (error) { const b = document.getElementById('verify-error'); b.textContent = error.message; b.classList.remove('hidden'); } else showToast('E-mail renvoyé.');
     }
 
     async function handleAuthSubmit(e) {
       e.preventDefault();
-      document.getElementById('auth-error').classList.add('hidden');
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const prevLabel = submitBtn.textContent;
+      errBox.classList.add('hidden');
+      if (!sbClient) {
+        errBox.textContent = 'Client Supabase indisponible (vérifiez le chargement réseau ou votre bloqueur).';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = authMode === 'signup' ? 'Création...' : 'Connexion...';
       try {
         if (authMode === 'signup') {
           const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
@@ -709,40 +379,71 @@
           const cash = Number(document.getElementById('auth-cash').value) || 0;
           const { data, error } = await sbClient.auth.signUp({ email, password, options: { data: { name } } });
           if (error) throw error;
-          const init = getZeroState(cities, name);
-          init.cash = cash;
+          const init = getZeroState(cities, name); init.cash = cash;
           if (data.session && data.user) {
-            await sbClient.from('user_states').upsert({ user_id: data.user.id, payload: init, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-            state = init; enterApp(data.user);
+            state = init; currentUser = data.user;
+            try { await saveState(); } catch {}
+            e.target.reset();
+            toggleAuthModeIfNeeded();
+            enterApp(data.user);
           } else {
-            pendingVerifyEmail = email;
-            document.getElementById('verify-email-display').textContent = email;
-            document.getElementById('auth-gate').classList.add('hidden');
-            document.getElementById('verify-gate').classList.remove('hidden');
+            errBox.className = 'mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs';
+            errBox.textContent = 'Compte créé. Confirmez votre e-mail puis connectez-vous.';
+            errBox.classList.remove('hidden');
           }
         } else {
           const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          await loadUserData(data.user);
+          try { await loadUserData(data.user); } catch { state = getZeroState([], data.user.email); }
+          e.target.reset();
           enterApp(data.user);
         }
-      } catch (err) { showAuthError(err.message || 'Erreur de connexion.'); }
+      } catch (err) {
+        errBox.className = 'mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs';
+        errBox.textContent = err?.message || 'Erreur lors de l’authentification.';
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevLabel;
+      }
+    }
+    function toggleAuthModeIfNeeded() {
+      if (authMode === 'signup') toggleAuthMode();
     }
 
-    async function signOutUser() { if (sbClient) await sbClient.auth.signOut(); currentUser = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('auth-gate').classList.remove('hidden'); }
+    async function signOutUser() {
+      clearTimeout(idleTimer); isLocked = false;
+      document.getElementById('lock-gate').classList.add('hidden');
+      if (sbClient) await sbClient.auth.signOut();
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
+    }
 
     async function loadUserData(user) {
       const key = STORAGE_PREFIX + user.id;
       try {
         const { data } = await sbClient.from('user_states').select('payload').eq('user_id', user.id).maybeSingle();
-        if (data && data.payload && Object.keys(data.payload).length) {
-          state = { ...getZeroState(), ...data.payload };
+        if (data?.payload && Object.keys(data.payload).length) {
+          const cities = data.payload.config?.cities?.length ? data.payload.config.cities : ['Yaoundé', 'Bafoussam'];
+          state = {
+            ...getZeroState(cities, data.payload.config?.owner || user.email),
+            ...data.payload,
+            products: mergeCatalogProducts(data.payload.products, cities),
+            pendingSync: 0
+          };
           localStorage.setItem(key, JSON.stringify(state));
           return;
         }
       } catch {}
       const raw = localStorage.getItem(key);
-      state = raw ? { ...getZeroState(), ...JSON.parse(raw) } : getZeroState([], user.email);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const cities = parsed.config?.cities?.length ? parsed.config.cities : ['Yaoundé', 'Bafoussam'];
+        state = { ...getZeroState(cities, parsed.config?.owner || user.email), ...parsed, products: mergeCatalogProducts(parsed.products, cities) };
+      } else {
+        state = getZeroState([], user.email);
+      }
     }
 
     async function saveState() {
@@ -753,15 +454,15 @@
       updateSyncBadge();
       if (sbClient && navigator.onLine) {
         try {
-          const { error } = await sbClient.from('user_states').upsert({ user_id: currentUser.id, payload: { ...state, pendingSync: 0 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+          const { error } = await sbClient.from('user_states')
+            .upsert({ user_id: currentUser.id, payload: { ...state, pendingSync: 0 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
           if (!error) { state.pendingSync = 0; localStorage.setItem(key, JSON.stringify(state)); updateSyncBadge(); }
         } catch {}
       }
     }
 
     function updateSyncBadge() {
-      const sub = document.getElementById('header-sub');
-      const dot = document.getElementById('sync-dot');
+      const sub = document.getElementById('header-sub'), dot = document.getElementById('sync-dot');
       const owner = state.config?.owner || currentUser?.email || 'Cloud';
       if (!navigator.onLine) { sub.textContent = `${owner} • Hors ligne`; dot.className = 'w-2 h-2 rounded-full bg-amber-400'; }
       else { sub.textContent = `${owner} • Cloud (${state.pendingSync || 0})`; dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; }
@@ -770,37 +471,31 @@
     function enterApp(user) {
       currentUser = user;
       document.getElementById('auth-gate').classList.add('hidden');
-      document.getElementById('verify-gate').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
-      updateSyncBadge();
-      updateAdvisorBadge();
-      renderCurrentTab();
+      updateSyncBadge(); resetIdleTimer(); renderCurrentTab();
     }
 
     function computeMetrics() {
-      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
-      const cityVals = {};
-      cities.forEach(c => cityVals[c] = 0);
-      (state.products || []).forEach(p => {
-        const st = p.stocks || {};
-        cities.forEach(c => cityVals[c] += (st[c] || 0) * p.buy);
-      });
-      const totalStockVal = Object.values(cityVals).reduce((a, b) => a + b, 0);
+      const cities = state.config?.cities || [];
+      let totalStockVal = 0;
+      (state.products || []).forEach(p => cities.forEach(c => { totalStockVal += (p.stocks?.[c] || 0) * p.buy; }));
       const totalDebts = (state.debts || []).reduce((s, d) => s + Math.max(0, d.initial - d.paid), 0);
       const totalReceivables = (state.receivables || []).reduce((s, r) => s + Math.max(0, r.amount - r.paid), 0);
-      const commercialCapital = state.cash + totalStockVal + totalReceivables - totalDebts;
-      return { cities, cityVals, totalStockVal, totalDebts, totalReceivables, commercialCapital };
+      return { totalStockVal, totalDebts, totalReceivables, commercialCapital: state.cash + totalStockVal + totalReceivables - totalDebts };
+    }
+
+    function getAllProductsSorted() {
+      return [...(state.products || [])].sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr'));
     }
 
     function switchTab(tab) {
       currentTab = tab;
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.classList.toggle('text-emerald-700', active);
-        btn.classList.toggle('text-slate-400', !active);
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('text-emerald-700', active);
+        b.classList.toggle('text-slate-400', !active);
       });
       renderCurrentTab();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function renderCurrentTab() {
@@ -810,7 +505,7 @@
       else if (currentTab === 'stock') renderStock(el);
       else if (currentTab === 'operations') renderOperations(el);
       else if (currentTab === 'finance') renderFinance(el);
-      else if (currentTab === 'advisor') renderAdvisor(el);
+      else renderAdvisor(el);
       lucide.createIcons();
     }
 
@@ -819,331 +514,307 @@
       const nextRdv = (state.rdvs || []).find(r => !r.done);
       el.innerHTML = `
         <div class="rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 text-white p-4 shadow-lg border border-gold-500/30">
-          <div class="flex justify-between items-start mb-1">
-            <span class="text-[11px] font-medium text-emerald-200 uppercase tracking-wider">Capital Commercial Restant</span>
-            <span class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 text-[10px] font-semibold">Caisse Commune</span>
-          </div>
-          <div class="text-2xl font-extrabold tracking-tight mb-3">${fmt(m.commercialCapital)}</div>
-          <div class="grid grid-cols-2 gap-2 pt-3 border-t border-emerald-700/60">
-            <div><span class="text-[10px] text-emerald-300 block">Caisse disponible</span><span class="text-sm font-bold">${fmt(state.cash)}</span></div>
-            <div><span class="text-[10px] text-emerald-300 block">Argent perso prélevé</span><span class="text-sm font-bold text-gold-300">${fmt(state.personalWithdrawn)}</span></div>
+          <div class="flex justify-between items-start mb-1"><span class="text-[11px] text-emerald-200 uppercase">Capital Commercial</span><span class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 text-[10px] font-semibold">Caisse Commune</span></div>
+          <div class="text-2xl font-extrabold mb-3">${fmt(m.commercialCapital)}</div>
+          <div class="grid grid-cols-2 gap-2 pt-3 border-t border-emerald-700/60 text-xs">
+            <div><span class="text-[10px] text-emerald-300 block">Caisse</span><strong>${fmt(state.cash)}</strong></div>
+            <div><span class="text-[10px] text-emerald-300 block">Prélevé perso</span><strong class="text-gold-300">${fmt(state.personalWithdrawn)}</strong></div>
           </div>
         </div>
-
-        <div class="grid grid-cols-4 gap-2">
-          <button onclick="currentOpMode='sale'; switchTab('operations')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div>
-            <span class="text-[10px] font-semibold text-slate-700">Vente</span>
-          </button>
-          <button onclick="currentOpMode='purchase'; switchTab('operations')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-full bg-gold-100 text-gold-700 flex items-center justify-center"><i data-lucide="truck" class="w-4 h-4"></i></div>
-            <span class="text-[10px] font-semibold text-slate-700">Achat</span>
-          </button>
-          <button onclick="openModal('modal-cash')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center"><i data-lucide="wallet-cards" class="w-4 h-4"></i></div>
-            <span class="text-[10px] font-semibold text-slate-700">Dép. Perso</span>
-          </button>
-          <button onclick="switchTab('finance')" class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col items-center space-y-1 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center"><i data-lucide="hand-coins" class="w-4 h-4"></i></div>
-            <span class="text-[10px] font-semibold text-slate-700">Dettes</span>
-          </button>
-        </div>
-
         <div class="grid grid-cols-2 gap-3">
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-            <div class="flex items-center justify-between mb-1"><span class="text-[11px] font-semibold text-slate-500">Valeur du Stock</span><i data-lucide="boxes" class="w-4 h-4 text-emerald-600"></i></div>
-            <div class="text-base font-bold text-slate-900">${fmt(m.totalStockVal)}</div>
-            <div class="text-[10px] text-slate-500 mt-1">${m.cities.map(c => `${esc(c.slice(0,3))}: ${fmt(m.cityVals[c])}`).join('<br>')}</div>
-          </div>
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-            <div class="flex items-center justify-between mb-1"><span class="text-[11px] font-semibold text-slate-500">Suivi des PV</span><i data-lucide="award" class="w-4 h-4 text-gold-500"></i></div>
-            <div class="text-base font-bold text-emerald-800">${Number(state.pvValidated).toFixed(1)} PV</div>
-            <div class="flex items-center justify-between mt-1">
-              <span class="text-[10px] text-amber-600 font-medium">${Number(state.pvPending).toFixed(1)} en attente</span>
-              ${state.pvPending > 0 ? `<button onclick="validateAllPV()" class="text-[9px] bg-emerald-700 text-white px-2 py-0.5 rounded font-semibold">Valider</button>` : ''}
-            </div>
-          </div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200"><span class="text-[11px] text-slate-500">Valeur Stock</span><div class="text-base font-bold mt-0.5">${fmt(m.totalStockVal)}</div></div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200"><span class="text-[11px] text-slate-500">PV Validés</span><div class="text-base font-bold text-emerald-800 mt-0.5">${Number(state.pvValidated).toFixed(1)} PV</div></div>
         </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div onclick="switchTab('finance')" class="bg-rose-50/70 p-3.5 rounded-2xl border border-rose-200/80 cursor-pointer">
-            <span class="text-[11px] font-semibold text-rose-700 block">Dettes à rembourser</span>
-            <div class="text-base font-extrabold text-rose-900 mt-0.5">${fmt(m.totalDebts)}</div>
-            <span class="text-[10px] text-rose-600">${state.debts.length} fiche(s) active(s)</span>
-          </div>
-          <div onclick="switchTab('finance')" class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 cursor-pointer">
-            <span class="text-[11px] font-semibold text-emerald-700 block">Créances à recevoir</span>
-            <div class="text-base font-extrabold text-emerald-900 mt-0.5">${fmt(m.totalReceivables)}</div>
-            <span class="text-[10px] text-emerald-600">Downlines & prêts</span>
-          </div>
-        </div>
-
-        <div onclick="switchTab('advisor')" class="bg-gradient-to-r from-amber-50 to-gold-50 border border-gold-200 rounded-2xl p-3.5 flex items-start space-x-3 cursor-pointer">
-          <div class="w-8 h-8 rounded-full bg-gold-500/20 text-gold-700 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
-          <div class="flex-1">
-            <h4 class="text-xs font-bold text-slate-900">Conseiller Intelligent</h4>
-            <p class="text-[11px] text-slate-600 mt-0.5">${esc(getSmartRecommendations()[0]?.text || 'Espace prêt : saisissez vos opérations.')}</p>
-            ${nextRdv ? `<p class="text-[10px] text-emerald-800 font-semibold mt-1">Prochain RDV : ${esc(nextRdv.client)} (${esc(nextRdv.date)})</p>` : ''}
-          </div>
-          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 self-center"></i>
-        </div>
+        ${nextRdv ? `<div onclick="openModal('modal-rdv')" class="bg-amber-50 border border-gold-200 rounded-2xl p-3 text-xs cursor-pointer flex justify-between items-center"><span>Prochain RDV : <strong>${esc(nextRdv.client)}</strong> (${esc(nextRdv.date)})</span><i data-lucide="chevron-right" class="w-4 h-4"></i></div>` : ''}
       `;
-    }
-
-    function validateAllPV() {
-      const added = state.pvPending;
-      state.pvValidated = Number((state.pvValidated + added).toFixed(1));
-      state.pvPending = 0;
-      addTx('purchase', `Validation PV : +${added.toFixed(1)} PV`, 0);
-      saveState(); showToast(`${added.toFixed(1)} PV validés.`); renderCurrentTab();
     }
 
     function renderStock(el) {
-      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
+      const cities = state.config?.cities || [];
+      const allProds = getAllProductsSorted();
       el.innerHTML = `
-        <div class="flex items-center justify-between">
-          <div><h2 class="text-base font-bold text-slate-900">Catalogue & Stocks</h2><p class="text-[11px] text-slate-500">${esc(cities.join(' • '))}</p></div>
-          <div class="flex space-x-1.5">
-            <button onclick="openTransferModal()" class="p-2 rounded-xl bg-slate-200 text-slate-700"><i data-lucide="arrow-right-left" class="w-4 h-4"></i></button>
-            <button onclick="openAddProductModal()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold flex items-center space-x-1"><i data-lucide="plus" class="w-4 h-4"></i><span>Produit</span></button>
+        <div class="flex items-center justify-between gap-2">
+          <div><h2 class="text-base font-bold">Stock & Lieux (${allProds.length} articles)</h2><p class="text-[11px] text-slate-500">${esc(cities.join(' • '))}</p></div>
+          <div class="flex gap-1.5">
+            <button onclick="openLocationsModal()" class="px-2.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-semibold">Lieux</button>
+            <button onclick="openProductModal()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">+ Produit</button>
           </div>
         </div>
         <div class="space-y-2.5">
-          ${state.products.map(p => {
-            const st = p.stocks || {};
-            const total = cities.reduce((s, c) => s + (st[c] || 0), 0);
-            return `
-              <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
-                <div class="flex justify-between items-start">
-                  <div><h4 class="text-xs font-bold text-slate-900">${esc(p.name)}</h4><div class="text-[10px] text-slate-500 mt-0.5">Achat: <strong>${fmt(p.buy)}</strong> • Détail: <strong>${fmt(p.sell)}</strong> • <span class="text-gold-600 font-semibold">${p.pv} PV</span></div></div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Total: ${total}</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2 border-t border-slate-100 text-[11px]">
-                  ${cities.map(c => `<div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span class="text-slate-500">${esc(c)}</span><span class="font-bold">${st[c] || 0}</span></div>`).join('')}
+          ${allProds.map(p => `
+            <div class="bg-white p-3 rounded-2xl border border-slate-200">
+              <div class="flex justify-between items-start gap-2">
+                <div><h4 class="text-xs font-bold">${esc(p.name)}</h4><div class="text-[10px] text-slate-500">Achat ${fmt(p.buy)} • Détail ${fmt(p.sell)} • ${p.pv} PV</div></div>
+                <div class="flex gap-1 shrink-0">
+                  <button onclick="openProductModal('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold">Tarifs</button>
+                  <button onclick="openEditStockModal('${p.id}')" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-semibold">Modifier</button>
                 </div>
               </div>
-            `;
-          }).join('')}
+              <div class="grid grid-cols-2 gap-1.5 mt-2 text-[11px]">
+                ${cities.map(c => `<div class="flex justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span>${esc(c)}</span><strong>${p.stocks?.[c] || 0}</strong></div>`).join('')}
+              </div>
+            </div>
+          `).join('')}
         </div>
       `;
     }
 
-    function renderOperations(el) {
-      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
-      const cityOpts = cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      const prodOpts = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-      el.innerHTML = `
-        <h2 class="text-base font-bold text-slate-900">Opérations & RDV</h2>
-        <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-xl text-[11px] font-semibold">
-          ${[['sale','Vente'],['purchase','Achat'],['swap','Troc'],['downline','Downline']].map(([k,l]) => `<button onclick="currentOpMode='${k}'; renderCurrentTab()" class="py-2 rounded-lg ${currentOpMode===k?'bg-white text-emerald-800 shadow-xs':'text-slate-600'}">${l}</button>`).join('')}
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs text-sm">
-          <form onsubmit="handleOperationSubmit(event)" class="space-y-3">
-            ${currentOpMode === 'downline' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Nom downline</label><input id="op-person" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit</label><select id="op-prod" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${prodOpts}</select></div>
-            ${currentOpMode === 'swap' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit reçu en échange</label><select id="op-prod-in" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${prodOpts}</select></div>` : ''}
-            <div class="grid grid-cols-2 gap-2">
-              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Ville</label><select id="op-city" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${cityOpts}</select></div>
-              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="op-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
-            </div>
-            ${currentOpMode === 'purchase' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Offerts promo (0 PV)</label><input id="op-free" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
-            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold shadow">Valider</button>
-          </form>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs text-sm space-y-3">
-          <h3 class="text-sm font-bold text-slate-900">Rendez-vous clients</h3>
-          <form onsubmit="handleAddRdv(event)" class="grid grid-cols-2 gap-2">
-            <input id="rdv-client" required placeholder="Client / Prospect" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-            <input id="rdv-date" type="date" required value="${todayStr()}" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-            <select id="rdv-city" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">${cityOpts}</select>
-            <input id="rdv-topic" placeholder="Objet" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-            <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Ajouter le RDV</button>
-          </form>
-          <div class="space-y-1.5">
-            ${(state.rdvs || []).length ? (state.rdvs || []).map(r => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 text-xs"><div><div class="font-bold">${esc(r.client)} • ${esc(r.date)}</div><div class="text-[10px] text-slate-500">${esc(r.city)} — ${esc(r.topic || 'RDV')}</div></div><button onclick="toggleRdv('${r.id}')" class="px-2.5 py-1 rounded-lg font-semibold ${r.done?'bg-slate-200 text-slate-600':'bg-emerald-700 text-white'}">${r.done?'Fait':'Valider'}</button></div>`).join('') : '<p class="text-xs text-slate-400 text-center py-2">Aucun rendez-vous.</p>'}
-          </div>
+    function removeLineItem(prefix, targetId, idx) {
+      const arr = window[prefix];
+      if (!Array.isArray(arr) || arr.length <= 1) return;
+      arr.splice(idx, 1);
+      if (targetId === 'repay-lines') renderLineEditor(repayLines, 'repay-lines', 'repayLines');
+      else renderCurrentTab();
+    }
+    function renderLineEditor(lines, targetId, prefix) {
+      const sorted = getAllProductsSorted();
+      document.getElementById(targetId).innerHTML = lines.map((l, idx) => {
+        const opts = sorted.map(p => `<option value="${esc(p.id)}" ${p.id === l.prodId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+        return `
+        <div class="flex gap-1.5 items-center">
+          <select onchange="${prefix}[${idx}].prodId=this.value" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs">${opts}</select>
+          <input type="number" min="1" value="${l.qty}" onchange="${prefix}[${idx}].qty=Math.max(1,parseInt(this.value)||1)" class="w-16 px-2 py-2 rounded-xl border border-slate-300 text-xs" />
+          ${lines.length > 1 ? `<button type="button" onclick="removeLineItem('${prefix}','${targetId}',${idx})" class="px-2 py-2 text-rose-600 text-xs font-bold">×</button>` : ''}
         </div>
       `;
+      }).join('');
+    }
+
+    function renderOperations(el) {
+      const cities = state.config?.cities || [];
+      const cityOpts = cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      const prodOpts = getAllProductsSorted().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+      el.innerHTML = `
+        <h2 class="text-base font-bold">Opérations</h2>
+        <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-xl text-[11px] font-semibold">
+          ${[['sale','Vente'],['purchase','Achat'],['swap','Troc'],['downline','Downline']].map(([k,l]) => `<button onclick="currentOpMode='${k}';renderCurrentTab()" class="py-2 rounded-lg ${currentOpMode===k?'bg-white text-emerald-800 shadow-xs':'text-slate-600'}">${l}</button>`).join('')}
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-sm">
+          <form id="op-form" onsubmit="handleOperationSubmit(event)" class="space-y-3">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Lieu de stock</label><select id="op-city" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${cityOpts}</select></div>
+            ${currentOpMode === 'swap' ? `
+              <div class="space-y-1.5"><div class="flex justify-between"><span class="text-xs font-bold text-rose-700">Produits donnés</span><button type="button" onclick="swapGiveLines.push({prodId:getAllProductsSorted()[0].id,qty:1});renderCurrentTab()" class="text-xs text-emerald-700 font-semibold">+ Ligne</button></div><div id="swap-give-wrap" class="space-y-1.5"></div></div>
+              <div class="space-y-1.5"><div class="flex justify-between"><span class="text-xs font-bold text-emerald-700">Produits reçus</span><button type="button" onclick="swapGetLines.push({prodId:getAllProductsSorted()[0].id,qty:1});renderCurrentTab()" class="text-xs text-emerald-700 font-semibold">+ Ligne</button></div><div id="swap-get-wrap" class="space-y-1.5"></div></div>
+            ` : currentOpMode === 'downline' ? `
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Partenaire downline</label><input id="op-person" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+              <div class="space-y-1.5"><div class="flex justify-between"><span class="text-xs font-bold text-emerald-800">Articles remis</span><button type="button" onclick="downlineLines.push({prodId:getAllProductsSorted()[0].id,qty:1});renderCurrentTab()" class="text-xs text-emerald-700 font-semibold">+ Ligne</button></div><div id="downline-wrap" class="space-y-1.5"></div></div>
+            ` : `
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Produit (catalogue complet : ${state.products.length})</label><select id="op-prod" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">${prodOpts}</select></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="op-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
+                ${currentOpMode === 'purchase' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Offerts (0 PV)</label><input id="op-free" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
+              </div>
+            `}
+            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
+          </form>
+        </div>
+      `;
+      if (currentOpMode === 'swap') { renderLineEditor(swapGiveLines, 'swap-give-wrap', 'swapGiveLines'); renderLineEditor(swapGetLines, 'swap-get-wrap', 'swapGetLines'); }
+      if (currentOpMode === 'downline') renderLineEditor(downlineLines, 'downline-wrap', 'downlineLines');
     }
 
     function handleOperationSubmit(e) {
       e.preventDefault();
-      const prod = state.products.find(p => p.id === document.getElementById('op-prod').value);
       const city = document.getElementById('op-city').value;
-      const qty = parseInt(document.getElementById('op-qty').value) || 1;
-      prod.stocks = prod.stocks || {};
-      const cur = prod.stocks[city] || 0;
-      if (currentOpMode === 'purchase') {
-        const free = parseInt(document.getElementById('op-free').value) || 0;
-        prod.stocks[city] = cur + qty + free;
-        state.cash -= prod.buy * qty;
-        state.pvPending = Number((state.pvPending + prod.pv * qty).toFixed(1));
-        addTx('purchase', `Achat ${qty}x ${prod.name} (+${free} offerts)`, -(prod.buy * qty));
-      } else if (currentOpMode === 'sale') {
-        if (cur < qty) return showToast('Stock insuffisant.');
-        prod.stocks[city] = cur - qty;
-        state.cash += prod.sell * qty;
-        addTx('sale', `Vente ${qty}x ${prod.name} (${city})`, prod.sell * qty);
-      } else if (currentOpMode === 'swap') {
-        if (cur < qty) return showToast('Stock insuffisant.');
-        const pIn = state.products.find(p => p.id === document.getElementById('op-prod-in').value);
-        pIn.stocks = pIn.stocks || {};
-        prod.stocks[city] = cur - qty;
-        pIn.stocks[city] = (pIn.stocks[city] || 0) + qty;
-        addTx('transfer', `Troc ${qty}x ${prod.name} ↔ ${pIn.name}`, 0);
+      const firstId = getAllProductsSorted()[0]?.id || 'p1';
+      if (currentOpMode === 'swap') {
+        for (const l of swapGiveLines) { const p = state.products.find(x => x.id === l.prodId); if ((p.stocks?.[city] || 0) < l.qty) return showToast(`Stock insuffisant : ${p.name}`); }
+        swapGiveLines.forEach(l => { const p = state.products.find(x => x.id === l.prodId); p.stocks[city] -= l.qty; });
+        swapGetLines.forEach(l => { const p = state.products.find(x => x.id === l.prodId); p.stocks[city] = (p.stocks[city] || 0) + l.qty; });
+        addTx('transfer', `Troc multi-produits (${city})`, 0);
+        swapGiveLines = [{ prodId: firstId, qty: 1 }]; swapGetLines = [{ prodId: firstId, qty: 1 }];
+      } else if (currentOpMode === 'downline') {
+        for (const l of downlineLines) { const p = state.products.find(x => x.id === l.prodId); if ((p.stocks?.[city] || 0) < l.qty) return showToast(`Stock insuffisant : ${p.name}`); }
+        let totalBuy = 0;
+        const summary = downlineLines.map(l => { const p = state.products.find(x => x.id === l.prodId); p.stocks[city] -= l.qty; totalBuy += p.buy * l.qty; return `${l.qty}x ${p.name}`; }).join(', ');
+        const person = document.getElementById('op-person').value.trim();
+        state.receivables.unshift({ id: 'r_' + Date.now(), person: `${person} (Downline)`, type: 'downline', amount: totalBuy, paid: 0, due: todayStr(), note: summary });
+        addTx('sale', `Downline ${person} (${city}) : ${summary}`, 0);
+        downlineLines = [{ prodId: firstId, qty: 1 }];
       } else {
-        if (cur < qty) return showToast('Stock insuffisant.');
-        prod.stocks[city] = cur - qty;
-        const person = document.getElementById('op-person').value.trim() || 'Downline';
-        state.receivables.unshift({ id: 'r_' + Date.now(), person: `${person} (Downline)`, type: 'downline', amount: prod.buy * qty, paid: 0, due: todayStr(), note: `${qty}x ${prod.name}` });
-        addTx('sale', `Remise Downline ${person} : ${qty}x ${prod.name}`, 0);
+        const p = state.products.find(x => x.id === document.getElementById('op-prod').value);
+        const qty = parseInt(document.getElementById('op-qty').value) || 1;
+        p.stocks[city] = p.stocks[city] || 0;
+        if (currentOpMode === 'purchase') {
+          const free = parseInt(document.getElementById('op-free').value) || 0;
+          p.stocks[city] += qty + free; state.cash -= p.buy * qty; state.pvPending = Number((state.pvPending + p.pv * qty).toFixed(1));
+          addTx('purchase', `Achat ${qty}x ${p.name} (+${free} offerts)`, -(p.buy * qty));
+        } else {
+          if (p.stocks[city] < qty) return showToast('Stock insuffisant.');
+          p.stocks[city] -= qty; state.cash += p.sell * qty; addTx('sale', `Vente ${qty}x ${p.name} (${city})`, p.sell * qty);
+        }
       }
+      e.target.reset();
       saveState(); showToast('Opération enregistrée.'); switchTab('dashboard');
+    }
+
+    function renderFinance(el) {
+      el.innerHTML = `
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase text-rose-700">Dettes</h3>
+          ${state.debts.map(d => { const rem = Math.max(0, d.initial - d.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(d.creditor)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-rose-700">${fmt(rem)}</strong></div></div>${rem>0?`<button onclick="openRepayModal('debt','${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Régler</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune dette.</p>'}
+        </div>
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase text-emerald-700">Créances</h3>
+          ${state.receivables.map(r => { const rem = Math.max(0, r.amount - r.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(r.person)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-emerald-700">${fmt(rem)}</strong></div></div>${rem>0?`<button onclick="openRepayModal('receivable','${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Encaisser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune créance.</p>'}
+        </div>
+      `;
+    }
+
+    function renderAdvisor(el) {
+      const m = computeMetrics();
+      el.innerHTML = `<div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-xs"><div class="flex justify-between"><span>Caisse</span><strong>${fmt(state.cash)}</strong></div><div class="flex justify-between"><span>Stock</span><strong>${fmt(m.totalStockVal)}</strong></div><div class="flex justify-between"><span>Dettes</span><strong class="text-rose-700">${fmt(m.totalDebts)}</strong></div><div class="flex justify-between"><span>Créances</span><strong class="text-emerald-700">${fmt(m.totalReceivables)}</strong></div></div>`;
+    }
+
+    function openLocationsModal() {
+      document.getElementById('loc-name').value = '';
+      const cities = state.config?.cities || [];
+      document.getElementById('loc-list').innerHTML = cities.map(c => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50"><strong>${esc(c)}</strong>${cities.length>1?`<button onclick="removeLocation('${esc(c)}')" class="text-rose-600 font-semibold">Retirer</button>`:''}</div>`).join('');
+      openModal('modal-locations');
+    }
+    function handleAddLocation(e) {
+      e.preventDefault();
+      const name = document.getElementById('loc-name').value.trim();
+      if (!name || state.config.cities.includes(name)) return;
+      state.config.cities.push(name);
+      state.products.forEach(p => { p.stocks = p.stocks || {}; p.stocks[name] = 0; });
+      e.target.reset();
+      saveState(); closeAllModals(); showToast('Lieu ajouté.'); renderCurrentTab();
+    }
+    function removeLocation(name) { state.config.cities = state.config.cities.filter(c => c !== name); saveState(); openLocationsModal(); renderCurrentTab(); }
+
+    function openEditStockModal(id) {
+      const p = state.products.find(x => x.id === id);
+      document.getElementById('edit-stock-prod-id').value = id;
+      document.getElementById('edit-stock-title').textContent = `Ajuster : ${p.name}`;
+      document.getElementById('edit-stock-cities').innerHTML = (state.config?.cities || []).map(c => `<div class="flex items-center justify-between gap-2"><label class="text-xs font-semibold">${esc(c)}</label><input data-city="${esc(c)}" type="number" min="0" value="${p.stocks?.[c] || 0}" class="edit-stock-inp w-28 px-3 py-2 rounded-xl border border-slate-300 text-right" /></div>`).join('');
+      document.getElementById('edit-stock-reason').value = '';
+      openModal('modal-edit-stock');
+    }
+    function handleSaveStockEdit(e) {
+      e.preventDefault();
+      const p = state.products.find(x => x.id === document.getElementById('edit-stock-prod-id').value);
+      const reason = document.getElementById('edit-stock-reason').value.trim();
+      document.querySelectorAll('.edit-stock-inp').forEach(i => { p.stocks[i.dataset.city] = Math.max(0, parseInt(i.value) || 0); });
+      addTx('transfer', `Correction stock ${p.name} (${reason})`, 0);
+      e.target.reset();
+      saveState(); closeAllModals(); showToast('Stock corrigé.'); renderCurrentTab();
+    }
+
+    function openProductModal(id = null) {
+      const p = id ? state.products.find(x => x.id === id) : null;
+      document.getElementById('prod-edit-id').value = p ? p.id : '';
+      document.getElementById('prod-modal-title').textContent = p ? 'Modifier le produit' : 'Nouveau produit';
+      document.getElementById('prod-name').value = p ? p.name : '';
+      document.getElementById('prod-buy').value = p ? p.buy : '';
+      document.getElementById('prod-sell').value = p ? p.sell : '';
+      document.getElementById('prod-pv').value = p ? p.pv : '';
+      openModal('modal-add-product');
+    }
+    function handleSaveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-edit-id').value;
+      const data = { name: document.getElementById('prod-name').value.trim(), buy: Number(document.getElementById('prod-buy').value), sell: Number(document.getElementById('prod-sell').value), pv: Number(document.getElementById('prod-pv').value) };
+      if (id) Object.assign(state.products.find(x => x.id === id), data);
+      else state.products.unshift({ id: 'p_' + Date.now(), ...data, stocks: Object.fromEntries((state.config?.cities || []).map(c => [c, 0])) });
+      e.target.reset();
+      saveState(); closeAllModals(); showToast('Catalogue mis à jour.'); renderCurrentTab();
+    }
+
+    function openRepayModal(kind, id) {
+      const item = kind === 'debt' ? state.debts.find(x => x.id === id) : state.receivables.find(x => x.id === id);
+      const rem = Math.max(0, (kind === 'debt' ? item.initial : item.amount) - item.paid);
+      const firstId = getAllProductsSorted()[0]?.id || 'p1';
+      document.getElementById('repay-kind').value = kind; document.getElementById('repay-id').value = id;
+      document.getElementById('repay-title').textContent = kind === 'debt' ? 'Rembourser une dette' : 'Encaisser une créance';
+      document.getElementById('repay-info').textContent = `${item.creditor || item.person} — Reste : ${fmt(rem)}`;
+      document.getElementById('repay-amount').value = Math.round(rem);
+      document.getElementById('repay-mode').value = 'cash';
+      document.getElementById('repay-city').innerHTML = (state.config?.cities || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      repayLines = [{ prodId: firstId, qty: 1 }];
+      toggleRepayMode();
+      openModal('modal-repay');
+    }
+    function toggleRepayMode() {
+      const isProd = document.getElementById('repay-mode').value === 'products';
+      document.getElementById('repay-cash-box').classList.toggle('hidden', isProd);
+      document.getElementById('repay-prod-box').classList.toggle('hidden', !isProd);
+      if (isProd) renderLineEditor(repayLines, 'repay-lines', 'repayLines');
+    }
+    function addRepayLine() { repayLines.push({ prodId: getAllProductsSorted()[0].id, qty: 1 }); renderLineEditor(repayLines, 'repay-lines', 'repayLines'); }
+    function handleRepaySubmit(e) {
+      e.preventDefault();
+      const kind = document.getElementById('repay-kind').value, id = document.getElementById('repay-id').value;
+      const item = kind === 'debt' ? state.debts.find(x => x.id === id) : state.receivables.find(x => x.id === id);
+      const mode = document.getElementById('repay-mode').value;
+      let amt = Number(document.getElementById('repay-amount').value) || 0;
+      if (mode === 'products') {
+        const city = document.getElementById('repay-city').value, basis = document.getElementById('repay-basis').value;
+        amt = 0;
+        repayLines.forEach(l => {
+          const p = state.products.find(x => x.id === l.prodId);
+          amt += (basis === 'sell' ? p.sell : p.buy) * l.qty;
+          p.stocks[city] = (p.stocks[city] || 0) + (kind === 'debt' ? -l.qty : l.qty);
+        });
+        addTx('debt', `Règlement produits (${city}) : ${item.creditor || item.person}`, 0);
+      } else {
+        state.cash += kind === 'debt' ? -amt : amt;
+        addTx('debt', `${kind==='debt'?'Remb.':'Encaiss.'} ${item.creditor || item.person}`, kind === 'debt' ? -amt : amt);
+      }
+      item.paid += amt;
+      e.target.reset();
+      repayLines = [{ prodId: getAllProductsSorted()[0]?.id || 'p1', qty: 1 }];
+      saveState(); closeAllModals(); showToast('Règlement enregistré.'); renderCurrentTab();
     }
 
     function handleAddRdv(e) {
       e.preventDefault();
-      state.rdvs = state.rdvs || [];
       state.rdvs.unshift({ id: 'rdv_' + Date.now(), client: document.getElementById('rdv-client').value.trim(), date: document.getElementById('rdv-date').value, city: document.getElementById('rdv-city').value, topic: document.getElementById('rdv-topic').value.trim(), done: false });
-      saveState(); showToast('RDV ajouté.'); renderCurrentTab();
+      e.target.reset();
+      saveState(); renderRdvList(); showToast('RDV ajouté.');
     }
-    function toggleRdv(id) { const r = (state.rdvs || []).find(x => x.id === id); if (r) { r.done = !r.done; saveState(); renderCurrentTab(); } }
-
-    function renderFinance(el) {
-      el.innerHTML = `
-        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
-          <div class="flex justify-between items-center mb-2"><h2 class="text-sm font-bold">Caisse Commune</h2><button onclick="openModal('modal-cash')" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold">+ Mouvement</button></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="bg-emerald-50 p-2.5 rounded-xl"><span class="text-[10px] text-emerald-700 font-semibold block">Solde</span><span class="text-base font-extrabold text-emerald-900">${fmt(state.cash)}</span></div>
-            <div class="bg-amber-50 p-2.5 rounded-xl"><span class="text-[10px] text-amber-700 font-semibold block">Prélèvements perso</span><span class="text-base font-extrabold text-amber-900">${fmt(state.personalWithdrawn)}</span></div>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex justify-between items-center"><h3 class="text-xs font-bold uppercase text-rose-700">Dettes</h3><button onclick="openModal('modal-debt')" class="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">+ Emprunt</button></div>
-          ${state.debts.map(d => { const rem = Math.max(0, d.initial - d.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(d.creditor)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-rose-700">${fmt(rem)}</strong> • ${esc(d.due)}</div></div>${rem>0?`<button onclick="openRepayModal('debt','${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Rembourser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400 text-center py-2">Aucune dette.</p>'}
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex justify-between items-center"><h3 class="text-xs font-bold uppercase text-emerald-700">Créances</h3><button onclick="openModal('modal-loan')" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">+ Prêt ext.</button></div>
-          ${state.receivables.map(r => { const rem = Math.max(0, r.amount - r.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(r.person)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-emerald-700">${fmt(rem)}</strong></div></div>${rem>0?`<button onclick="openRepayModal('receivable','${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Encaisser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400 text-center py-2">Aucune créance.</p>'}
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-          <h3 class="text-sm font-bold">Factures & Captures Mobile Money</h3>
-          <div class="grid grid-cols-2 gap-2">
-            <select id="proof-type" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"><option>Facture Stockiste</option><option>Dépôt Mobile Money</option><option>Reçu</option></select>
-            <input id="proof-amount" type="number" min="0" placeholder="Montant" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-            <input id="proof-file" type="file" accept="image/*" capture="environment" class="col-span-2 text-xs" />
-            <button onclick="addProof()" class="col-span-2 py-2.5 rounded-xl bg-gold-500 text-emerald-950 font-bold text-xs">Ajouter le justificatif</button>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            ${(state.proofs || []).map(p => `<div class="border border-slate-200 rounded-xl p-2 bg-slate-50"><img src="${p.image}" onclick="openProofModal('${p.id}')" class="w-full h-24 object-cover rounded-lg cursor-pointer" /><div class="text-[11px] font-bold mt-1.5">${esc(p.type)}</div><div class="text-[10px] text-slate-500">${esc(p.date)} • ${fmt(p.amount)}</div><button onclick="deleteProof('${p.id}')" class="mt-1.5 text-[10px] text-rose-600 font-semibold">Supprimer</button></div>`).join('')}
-          </div>
-        </div>
-      `;
+    function renderRdvList() {
+      document.getElementById('rdv-client').value = '';
+      document.getElementById('rdv-topic').value = '';
+      document.getElementById('rdv-city').innerHTML = (state.config?.cities || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      document.getElementById('rdv-date').value = todayStr();
+      document.getElementById('rdv-list').innerHTML = (state.rdvs || []).map(r => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 text-xs"><div><strong>${esc(r.client)}</strong> • ${esc(r.date)} (${esc(r.city)})</div><button onclick="rToggle('${r.id}')" class="px-2 py-1 rounded bg-emerald-700 text-white">${r.done?'Fait':'OK'}</button></div>`).join('') || '<p class="text-xs text-slate-400">Aucun RDV.</p>';
     }
-
-    function getSmartRecommendations() {
-      const m = computeMetrics(), recs = [];
-      if (m.totalDebts > 0 && state.cash < m.totalDebts) recs.push({ level: 'high', title: 'Tension de trésorerie', text: `Dettes (${fmt(m.totalDebts)}) supérieures à la caisse (${fmt(state.cash)}). Relancez vos créances (${fmt(m.totalReceivables)}).` });
-      if (state.personalWithdrawn > Math.max(1, state.cash * 0.25)) recs.push({ level: 'med', title: 'Prélèvements perso élevés', text: `Vos dépenses personnelles atteignent ${fmt(state.personalWithdrawn)}.` });
-      if (!recs.length) recs.push({ level: 'good', title: 'Espace vierge / prêt', text: 'Aucune alerte. Ajoutez vos mouvements, stocks, dettes et RDV réels.' });
-      return recs;
-    }
-
-    function updateAdvisorBadge() {
-      const dot = document.getElementById('advisor-dot');
-      if (dot) dot.classList.toggle('hidden', !getSmartRecommendations().some(r => r.level === 'high'));
-    }
-
-    function renderAdvisor(el) {
-      const m = computeMetrics(), recs = getSmartRecommendations();
-      el.innerHTML = `
-        <h2 class="text-base font-bold text-slate-900">Conseiller Intelligent</h2>
-        <div class="space-y-2.5">${recs.map(r => `<div class="p-3.5 rounded-2xl border ${r.level==='high'?'bg-rose-50 border-rose-200':r.level==='med'?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'}"><h4 class="text-xs font-bold">${esc(r.title)}</h4><p class="text-[11px] text-slate-700 mt-0.5">${esc(r.text)}</p></div>`).join('')}</div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-xs">
-          <div class="flex justify-between"><span>Caisse</span><strong>${fmt(state.cash)}</strong></div>
-          <div class="flex justify-between"><span>Stock</span><strong>${fmt(m.totalStockVal)}</strong></div>
-          <div class="flex justify-between"><span>Dettes</span><strong class="text-rose-700">${fmt(m.totalDebts)}</strong></div>
-          <div class="flex justify-between"><span>Créances</span><strong class="text-emerald-700">${fmt(m.totalReceivables)}</strong></div>
-        </div>
-      `;
-    }
+    function rToggle(id) { const r = state.rdvs.find(x => x.id === id); if (r) { r.done = !r.done; saveState(); renderRdvList(); } }
 
     function addTx(type, desc, amount) { state.transactions.unshift({ id: 'tx_' + Date.now(), date: new Date().toISOString(), type, desc, amount }); }
-    function openModal(id) { document.getElementById('modal-overlay').classList.remove('hidden'); document.querySelectorAll('.modal-panel').forEach(p => p.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); if (id === 'modal-backup') renderHistoryList(); lucide.createIcons(); }
+    function openModal(id) { document.getElementById('modal-overlay').classList.remove('hidden'); document.querySelectorAll('.modal-panel').forEach(p => p.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); if (id === 'modal-rdv') renderRdvList(); if (id === 'modal-backup') renderHistoryList(); lucide.createIcons(); }
     function closeAllModals() { document.getElementById('modal-overlay').classList.add('hidden'); }
-
-    function openAddProductModal() {
-      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
-      document.getElementById('prod-cities-wrap').innerHTML = cities.map(c => `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Stock ${esc(c)}</label><input data-city="${esc(c)}" type="number" value="0" min="0" class="prod-city-inp w-full px-3 py-2 rounded-xl border border-slate-300" /></div>`).join('');
-      openModal('modal-add-product');
-    }
-    function handleAddProduct(e) {
-      e.preventDefault();
-      const stocks = {};
-      document.querySelectorAll('.prod-city-inp').forEach(i => stocks[i.dataset.city] = parseInt(i.value) || 0);
-      state.products.unshift({ id: 'p_' + Date.now(), name: document.getElementById('prod-name').value.trim(), buy: Number(document.getElementById('prod-buy').value), sell: Number(document.getElementById('prod-sell').value), pv: Number(document.getElementById('prod-pv').value), stocks });
-      saveState(); closeAllModals(); showToast('Produit ajouté.'); renderCurrentTab();
-    }
-
-    function openTransferModal() {
-      const cities = state.config?.cities || ['Yaoundé', 'Bafoussam'];
-      document.getElementById('tr-product').innerHTML = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-      document.getElementById('tr-from').innerHTML = cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      document.getElementById('tr-to').innerHTML = [...cities].reverse().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      openModal('modal-transfer');
-    }
-    function handleTransferStock(e) {
-      e.preventDefault();
-      const p = state.products.find(x => x.id === document.getElementById('tr-product').value);
-      const from = document.getElementById('tr-from').value, to = document.getElementById('tr-to').value, qty = parseInt(document.getElementById('tr-qty').value) || 0;
-      if (from === to || (p.stocks?.[from] || 0) < qty) return showToast('Transfert impossible.');
-      p.stocks[from] -= qty; p.stocks[to] = (p.stocks[to] || 0) + qty;
-      addTx('transfer', `Transfert ${qty}x ${p.name} (${from} → ${to})`, 0);
-      saveState(); closeAllModals(); showToast('Transféré.'); renderCurrentTab();
-    }
-
-    function evaluateCashPreview() {
-      const type = document.getElementById('cash-type').value, amt = Number(document.getElementById('cash-amount').value) || 0, box = document.getElementById('cash-verdict');
-      if (type === 'manual_income' || amt <= 0) return box.classList.add('hidden');
-      const ratio = amt / Math.max(1, state.cash);
-      box.classList.remove('hidden');
-      if (type === 'personal_expense' && (amt >= 50000 || ratio >= 0.35)) { box.className = 'p-3 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-700'; box.textContent = `Dépense plaisir élevée (${fmt(amt)}) par rapport à votre caisse.`; }
-      else { box.className = 'p-3 rounded-xl text-xs font-medium border bg-emerald-50 border-emerald-200 text-emerald-800'; box.textContent = 'Montant cohérent avec votre caisse.'; }
-    }
-    function handleManualCash(e) {
-      e.preventDefault();
-      const type = document.getElementById('cash-type').value, amt = Number(document.getElementById('cash-amount').value), desc = document.getElementById('cash-desc').value.trim();
-      if (type === 'manual_income') { state.cash += amt; addTx('sale', desc, amt); }
-      else { state.cash -= amt; if (type === 'personal_expense') state.personalWithdrawn += amt; addTx(type, desc, -amt); }
-      saveState(); closeAllModals(); showToast('Mouvement enregistré.'); renderCurrentTab();
-    }
-
-    function handleAddDebt(e) { e.preventDefault(); const amt = Number(document.getElementById('debt-amount').value), cred = document.getElementById('debt-creditor').value.trim(); state.debts.unshift({ id: 'd_' + Date.now(), creditor: cred, initial: amt, paid: 0, due: document.getElementById('debt-due').value }); state.cash += amt; addTx('debt', `Emprunt ${cred}`, amt); saveState(); closeAllModals(); renderCurrentTab(); }
-    function handleAddLoan(e) { e.preventDefault(); const amt = Number(document.getElementById('loan-amount').value), person = document.getElementById('loan-person').value.trim(); state.receivables.unshift({ id: 'r_' + Date.now(), person, type: 'loan', amount: amt, paid: 0, due: document.getElementById('loan-due').value }); state.cash -= amt; addTx('debt', `Prêt ${person}`, -amt); saveState(); closeAllModals(); renderCurrentTab(); }
-    function openRepayModal(kind, id) { const item = kind === 'debt' ? state.debts.find(x => x.id === id) : state.receivables.find(x => x.id === id); const rem = Math.max(0, (kind === 'debt' ? item.initial : item.amount) - item.paid); document.getElementById('repay-kind').value = kind; document.getElementById('repay-id').value = id; document.getElementById('repay-title').textContent = kind === 'debt' ? 'Rembourser' : 'Encaisser'; document.getElementById('repay-info').textContent = `${item.creditor || item.person} — Reste : ${fmt(rem)}`; document.getElementById('repay-amount').value = Math.round(rem); openModal('modal-repay'); }
-    function handleRepaySubmit(e) { e.preventDefault(); const kind = document.getElementById('repay-kind').value, id = document.getElementById('repay-id').value, amt = Number(document.getElementById('repay-amount').value); if (kind === 'debt') { const d = state.debts.find(x => x.id === id); d.paid += amt; state.cash -= amt; addTx('debt', `Remb. ${d.creditor}`, -amt); } else { const r = state.receivables.find(x => x.id === id); r.paid += amt; state.cash += amt; addTx('debt', `Encaiss. ${r.person}`, amt); } saveState(); closeAllModals(); renderCurrentTab(); }
-
-    function compressImage(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const s = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; img.onerror = rej; img.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); }); }
-    async function addProof() { const f = document.getElementById('proof-file').files[0]; if (!f) return showToast('Choisissez une image.'); const image = await compressImage(f); state.proofs = state.proofs || []; state.proofs.unshift({ id: 'pr_' + Date.now(), type: document.getElementById('proof-type').value, amount: Number(document.getElementById('proof-amount').value) || 0, date: todayStr(), image }); saveState(); showToast('Justificatif ajouté.'); renderCurrentTab(); }
-    function openProofModal(id) { const p = (state.proofs || []).find(x => x.id === id); if (!p) return; document.getElementById('proof-title').textContent = p.type; document.getElementById('proof-meta').textContent = `${p.date} • ${fmt(p.amount)}`; document.getElementById('proof-img').src = p.image; openModal('modal-proof'); }
-    function deleteProof(id) { state.proofs = (state.proofs || []).filter(x => x.id !== id); saveState(); renderCurrentTab(); }
-
-    function renderHistoryList() { document.getElementById('history-list').innerHTML = state.transactions.length ? state.transactions.slice(0, 30).map(t => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"><div><div class="font-semibold">${esc(t.desc)}</div><div class="text-[10px] text-slate-400">${new Date(t.date).toLocaleDateString('fr-FR')}</div></div><div class="font-bold ${t.amount>0?'text-emerald-700':t.amount<0?'text-rose-600':'text-slate-500'}">${t.amount>0?'+':''}${t.amount!==0?fmt(t.amount):'—'}</div></div>`).join('') : '<p class="text-xs text-slate-400 text-center py-3">Aucune transaction.</p>'; }
+    function renderHistoryList() { document.getElementById('history-list').innerHTML = state.transactions.slice(0, 30).map(t => `<div class="flex justify-between p-2 rounded-xl bg-slate-50 text-xs"><span>${esc(t.desc)}</span><strong>${t.amount!==0?fmt(t.amount):'—'}</strong></div>`).join('') || '<p class="text-xs text-slate-400">Vide.</p>'; }
     function exportDataJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `longrich_${todayStr()}.json`; a.click(); }
-    function importDataJSON(ev) { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = { ...getZeroState(), ...JSON.parse(r.result) }; saveState(); closeAllModals(); renderCurrentTab(); showToast('Importé.'); } catch { showToast('JSON invalide.'); } ev.target.value = ''; }; r.readAsText(f); }
-    function resetAllData() { if (!confirm('Tout remettre à zéro ?')) return; state = getZeroState(state.config?.cities || ['Yaoundé', 'Bafoussam'], state.config?.owner || ''); saveState(); closeAllModals(); renderCurrentTab(); showToast('Remis à zéro.'); }
+    function importDataJSON(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          const cities = parsed.config?.cities?.length ? parsed.config.cities : ['Yaoundé', 'Bafoussam'];
+          state = { ...getZeroState(cities, parsed.config?.owner || ''), ...parsed, products: mergeCatalogProducts(parsed.products, cities) };
+          saveState(); closeAllModals(); renderCurrentTab(); showToast('Importé (catalogue complété).');
+        } catch { showToast('JSON invalide.'); }
+        ev.target.value = '';
+      };
+      r.readAsText(f);
+    }
+    function resetAllData() { if (!confirm('Tout remettre à zéro ?')) return; state = getZeroState(state.config?.cities || ['Yaoundé', 'Bafoussam'], state.config?.owner || ''); saveState(); closeAllModals(); renderCurrentTab(); }
 
     window.addEventListener('online', () => { updateSyncBadge(); if (currentUser) saveState(); });
     window.addEventListener('offline', updateSyncBadge);
     window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
       if (!sbClient) return;
-      const { data: { session } } = await sbClient.auth.getSession();
-      if (session?.user) { await loadUserData(session.user); enterApp(session.user); }
+      try {
+        const { data: { session } } = await sbClient.auth.getSession();
+        if (session?.user) {
+          try { await loadUserData(session.user); } catch { state = getZeroState([], session.user.email); }
+          enterApp(session.user);
+        }
+      } catch {}
     });
   </script>
 </body>
