@@ -509,9 +509,78 @@
       lucide.createIcons();
     }
 
+    function getSmartRecommendations() {
+      const m = computeMetrics();
+      const recs = [];
+      const today = new Date();
+      const urgentDebts = (state.debts || []).filter(d => {
+        const rem = Math.max(0, (d.initial * (1 + (d.interest || 0) / 100)) - d.paid);
+        const days = d.due ? Math.ceil((new Date(d.due) - today) / 86400000) : 999;
+        return rem > 0 && days <= 15;
+      });
+      if (urgentDebts.length > 0 && state.cash < m.totalDebts) {
+        recs.push({
+          level: 'high',
+          title: 'Tension de trésorerie détectée',
+          text: `Vous avez ${fmt(m.totalDebts)} de dettes actives dont une échéance ≤ 15j, pour ${fmt(state.cash)} en caisse. Relancez vos créances (${fmt(m.totalReceivables)}).`
+        });
+      }
+      if (state.personalWithdrawn > state.cash * 0.2 && state.personalWithdrawn > 0) {
+        recs.push({
+          level: 'med',
+          title: 'Prélèvements personnels élevés',
+          text: `Vos dépenses personnelles (${fmt(state.personalWithdrawn)}) pèsent sur la caisse commune.`
+        });
+      }
+      const lowStock = (state.products || []).filter(p => {
+        const total = Object.values(p.stocks || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+        return total <= 2;
+      });
+      if (lowStock.length > 0) {
+        recs.push({
+          level: 'info',
+          title: 'Alerte stock faible',
+          text: `${lowStock.length} article(s) ≤ 2 unités (${lowStock.slice(0, 2).map(x => x.name).join(', ')}).`
+        });
+      }
+      if ((state.pvPending || 0) > 0) {
+        recs.push({
+          level: 'info',
+          title: 'PV en attente de validation',
+          text: `${Number(state.pvPending).toFixed(1)} PV en attente. Vérifiez votre back-office puis validez depuis l'accueil.`
+        });
+      }
+      const pendingRdvs = (state.rdvs || []).filter(r => !r.done);
+      if (pendingRdvs.length > 0) {
+        recs.push({
+          level: 'info',
+          title: 'Rendez-vous à préparer',
+          text: `${pendingRdvs.length} RDV actif(s) — prochain : ${pendingRdvs[0].client} (${pendingRdvs[0].date}).`
+        });
+      }
+      if (!recs.length) {
+        recs.push({ level: 'good', title: 'Gestion financière saine', text: 'Votre trésorerie et vos stocks sont équilibrés.' });
+      }
+      return recs;
+    }
+
+    function validateAllPV() {
+      const added = Number(state.pvPending || 0);
+      if (added <= 0) return;
+      state.pvValidated = Number((Number(state.pvValidated || 0) + added).toFixed(1));
+      state.pvPending = 0;
+      addTx('purchase', `Validation back-office : +${added.toFixed(1)} PV`, 0);
+      saveState();
+      showToast(`${added.toFixed(1)} PV validés !`);
+      renderCurrentTab();
+    }
+
     function renderDashboard(el) {
       const m = computeMetrics();
-      const nextRdv = (state.rdvs || []).find(r => !r.done);
+      const pendingRdvs = (state.rdvs || []).filter(r => !r.done);
+      const nextRdv = pendingRdvs[0];
+      const recs = getSmartRecommendations();
+      const topRec = recs[0];
       el.innerHTML = `
         <div class="rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 text-white p-4 shadow-lg border border-gold-500/30">
           <div class="flex justify-between items-start mb-1"><span class="text-[11px] text-emerald-200 uppercase">Capital Commercial</span><span class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 text-[10px] font-semibold">Caisse Commune</span></div>
@@ -522,10 +591,51 @@
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200"><span class="text-[11px] text-slate-500">Valeur Stock</span><div class="text-base font-bold mt-0.5">${fmt(m.totalStockVal)}</div></div>
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200"><span class="text-[11px] text-slate-500">PV Validés</span><div class="text-base font-bold text-emerald-800 mt-0.5">${Number(state.pvValidated).toFixed(1)} PV</div></div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] text-slate-500">Valeur Stock</span><i data-lucide="boxes" class="w-4 h-4 text-emerald-600"></i></div>
+            <div class="text-base font-bold mt-0.5">${fmt(m.totalStockVal)}</div>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] text-slate-500">Suivi des PV</span><i data-lucide="award" class="w-4 h-4 text-gold-500"></i></div>
+            <div class="text-base font-bold text-emerald-800 mt-0.5">${Number(state.pvValidated || 0).toFixed(1)} PV</div>
+            <div class="flex items-center justify-between mt-1 gap-1">
+              <span class="text-[10px] text-amber-600 font-medium">${Number(state.pvPending || 0).toFixed(1)} à valider</span>
+              ${(state.pvPending || 0) > 0 ? `<button onclick="validateAllPV()" class="text-[9px] bg-emerald-700 text-white px-2 py-0.5 rounded font-semibold">Valider</button>` : ''}
+            </div>
+          </div>
         </div>
-        ${nextRdv ? `<div onclick="openModal('modal-rdv')" class="bg-amber-50 border border-gold-200 rounded-2xl p-3 text-xs cursor-pointer flex justify-between items-center"><span>Prochain RDV : <strong>${esc(nextRdv.client)}</strong> (${esc(nextRdv.date)})</span><i data-lucide="chevron-right" class="w-4 h-4"></i></div>` : ''}
+        <div class="grid grid-cols-2 gap-3">
+          <div onclick="switchTab('finance')" class="bg-rose-50/70 p-3.5 rounded-2xl border border-rose-200/80 cursor-pointer">
+            <span class="text-[11px] font-semibold text-rose-700 block">Dettes à rembourser</span>
+            <div class="text-base font-extrabold text-rose-900 mt-0.5">${fmt(m.totalDebts)}</div>
+            <span class="text-[10px] text-rose-600">${(state.debts || []).length} fiche(s)</span>
+          </div>
+          <div onclick="switchTab('finance')" class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 cursor-pointer">
+            <span class="text-[11px] font-semibold text-emerald-700 block">Créances à recevoir</span>
+            <div class="text-base font-extrabold text-emerald-900 mt-0.5">${fmt(m.totalReceivables)}</div>
+            <span class="text-[10px] text-emerald-600">${(state.receivables || []).length} fiche(s)</span>
+          </div>
+        </div>
+        <div onclick="openModal('modal-rdv')" class="bg-white border border-slate-200 rounded-2xl p-3.5 text-xs cursor-pointer flex justify-between items-center shadow-xs">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="calendar" class="w-4 h-4"></i></div>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900">Rendez-vous (${pendingRdvs.length} actif${pendingRdvs.length > 1 ? 's' : ''})</div>
+              <div class="text-[11px] text-slate-500 truncate">${nextRdv ? `Prochain : <strong>${esc(nextRdv.client)}</strong> • ${esc(nextRdv.date)} (${esc(nextRdv.city)})` : 'Aucun rendez-vous prévu — cliquer pour ajouter'}</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+        </div>
+        <div onclick="switchTab('advisor')" class="bg-gradient-to-r from-amber-50 to-gold-50 border border-gold-200 rounded-2xl p-3.5 flex items-start space-x-3 cursor-pointer">
+          <div class="w-8 h-8 rounded-full bg-gold-500/20 text-gold-700 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-slate-900">Conseiller Intelligent — ${esc(topRec.title)}</h4>
+            <p class="text-[11px] text-slate-600 mt-0.5">${esc(topRec.text)}</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 self-center shrink-0"></i>
+        </div>
       `;
     }
 
@@ -663,7 +773,27 @@
 
     function renderAdvisor(el) {
       const m = computeMetrics();
-      el.innerHTML = `<div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-xs"><div class="flex justify-between"><span>Caisse</span><strong>${fmt(state.cash)}</strong></div><div class="flex justify-between"><span>Stock</span><strong>${fmt(m.totalStockVal)}</strong></div><div class="flex justify-between"><span>Dettes</span><strong class="text-rose-700">${fmt(m.totalDebts)}</strong></div><div class="flex justify-between"><span>Créances</span><strong class="text-emerald-700">${fmt(m.totalReceivables)}</strong></div></div>`;
+      const recs = getSmartRecommendations();
+      el.innerHTML = `
+        <h2 class="text-base font-bold text-slate-900">Conseiller Intelligent</h2>
+        <div class="space-y-2.5">
+          ${recs.map(r => `
+            <div class="p-3.5 rounded-2xl border ${r.level==='high'?'bg-rose-50 border-rose-200':r.level==='med'?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'}">
+              <div class="flex items-center space-x-2 mb-1">
+                <i data-lucide="${r.level==='high'?'alert-triangle':r.level==='med'?'info':'check-circle'}" class="w-4 h-4 ${r.level==='high'?'text-rose-600':r.level==='med'?'text-amber-600':'text-emerald-700'}"></i>
+                <h4 class="text-xs font-bold text-slate-900">${esc(r.title)}</h4>
+              </div>
+              <p class="text-[11px] text-slate-700 leading-relaxed">${esc(r.text)}</p>
+            </div>
+          `).join('')}
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-xs">
+          <div class="flex justify-between"><span>Caisse</span><strong>${fmt(state.cash)}</strong></div>
+          <div class="flex justify-between"><span>Stock</span><strong>${fmt(m.totalStockVal)}</strong></div>
+          <div class="flex justify-between"><span>Dettes</span><strong class="text-rose-700">${fmt(m.totalDebts)}</strong></div>
+          <div class="flex justify-between"><span>Créances</span><strong class="text-emerald-700">${fmt(m.totalReceivables)}</strong></div>
+        </div>
+      `;
     }
 
     function openLocationsModal() {
