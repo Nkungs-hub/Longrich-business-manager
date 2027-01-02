@@ -219,6 +219,7 @@
       <input id="import-json-file" type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
       <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
     </div>
+
     <div id="modal-add-debt" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
       <div class="flex justify-between items-center mb-3"><h3 class="text-base font-bold">Nouvelle dette</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
       <form onsubmit="handleAddDebt(event)" class="space-y-3 text-sm">
@@ -547,9 +548,21 @@
     }
 
     function debtRemaining(d) {
+      if (!d || d.settled) return 0;
       const totalWithInterest = (Number(d.initial) || 0) * (1 + (Number(d.interest) || 0) / 100);
       return Math.max(0, totalWithInterest - (Number(d.paid) || 0));
     }
+    function receivableRemaining(r) {
+      if (!r || r.settled) return 0;
+      return Math.max(0, (Number(r.amount) || 0) - (Number(r.paid) || 0));
+    }
+    function getActiveDebts() {
+      return (state.debts || []).filter(d => !d.settled && debtRemaining(d) > 0);
+    }
+    function getActiveReceivables() {
+      return (state.receivables || []).filter(r => !r.settled && receivableRemaining(r) > 0);
+    }
+
     function computeMetrics() {
       const cities = state.config?.cities || [];
       let totalStockVal = 0, totalUnits = 0;
@@ -558,8 +571,10 @@
         totalUnits += q;
         totalStockVal += q * (Number(p.buy) || 0);
       }));
-      const totalDebts = (state.debts || []).reduce((s, d) => s + debtRemaining(d), 0);
-      const totalReceivables = (state.receivables || []).reduce((s, r) => s + Math.max(0, (Number(r.amount) || 0) - (Number(r.paid) || 0)), 0);
+      const activeDebts = getActiveDebts();
+      const activeReceivables = getActiveReceivables();
+      const totalDebts = activeDebts.reduce((s, d) => s + debtRemaining(d), 0);
+      const totalReceivables = activeReceivables.reduce((s, r) => s + receivableRemaining(r), 0);
       const netDebtPosition = totalReceivables - totalDebts;
       const salesSum = (state.transactions || []).filter(t => t.type === 'sale' && t.amount > 0).reduce((s, t) => s + t.amount, 0);
       const purchasesSum = (state.transactions || []).filter(t => t.type === 'purchase' && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
@@ -569,6 +584,8 @@
         totalUnits,
         totalDebts,
         totalReceivables,
+        activeDebtsCount: activeDebts.length,
+        activeReceivablesCount: activeReceivables.length,
         netDebtPosition,
         salesSum,
         purchasesSum,
@@ -642,22 +659,23 @@
       const txs = state.transactions || [];
       const recent7d = txs.filter(t => (today - new Date(t.date)) <= 7 * 86400000);
       const sales7d = recent7d.filter(t => t.type === 'sale' && t.amount > 0).reduce((s, t) => s + t.amount, 0);
-      const overdueDebts = (state.debts || []).filter(d => debtRemaining(d) > 0 && d.due && new Date(d.due) < today);
-      const soonDebts = (state.debts || []).filter(d => {
-        const rem = debtRemaining(d);
+      const activeDebts = getActiveDebts();
+      const activeRecs = getActiveReceivables();
+      const overdueDebts = activeDebts.filter(d => d.due && new Date(d.due) < today);
+      const soonDebts = activeDebts.filter(d => {
         const days = d.due ? Math.ceil((new Date(d.due) - today) / 86400000) : 999;
-        return rem > 0 && days >= 0 && days <= 15;
+        return days >= 0 && days <= 15;
       });
-      const overdueRecs = (state.receivables || []).filter(r => (r.amount - r.paid) > 0 && r.due && new Date(r.due) < today);
+      const overdueRecs = activeRecs.filter(r => r.due && new Date(r.due) < today);
 
       if (overdueDebts.length > 0) {
         const names = overdueDebts.slice(0, 2).map(d => `${d.creditor} (${fmt(debtRemaining(d))})`).join(', ');
         recs.push({ level: 'high', title: `${overdueDebts.length} dette(s) en retard`, text: `Priorité : ${names}. Si le cash est insuffisant, proposez un règlement partiel en produits depuis Caisse > Régler.` });
       } else if (soonDebts.length > 0 && state.cash < m.totalDebts) {
-        recs.push({ level: 'high', title: 'Échéance ≤ 15j sous tension', text: `Caisse (${fmt(state.cash)}) < dettes (${fmt(m.totalDebts)}). Activez l'encaissement des ${state.receivables.length} créance(s) (${fmt(m.totalReceivables)}).` });
+        recs.push({ level: 'high', title: 'Échéance ≤ 15j sous tension', text: `Caisse (${fmt(state.cash)}) < dettes (${fmt(m.totalDebts)}). Activez l'encaissement des ${activeRecs.length} créance(s) (${fmt(m.totalReceivables)}).` });
       }
       if (overdueRecs.length > 0) {
-        const sumOver = overdueRecs.reduce((s, r) => s + Math.max(0, r.amount - r.paid), 0);
+        const sumOver = overdueRecs.reduce((s, r) => s + receivableRemaining(r), 0);
         recs.push({ level: 'med', title: `Relance créances échues (${fmt(sumOver)})`, text: `${overdueRecs.map(r => r.person).slice(0, 3).join(', ')} ont dépassé l'échéance. Planifiez un RDV de recouvrement.` });
       }
       if (state.personalWithdrawn > 0 && m.salesSum > 0 && (state.personalWithdrawn / m.salesSum) > 0.25) {
@@ -744,12 +762,12 @@
           <div onclick="switchTab('finance')" class="bg-rose-50/70 p-3.5 rounded-2xl border border-rose-200/80 cursor-pointer">
             <span class="text-[11px] font-semibold text-rose-700 block">Dettes à rembourser</span>
             <div class="text-base font-extrabold text-rose-900 mt-0.5">${fmt(m.totalDebts)}</div>
-            <span class="text-[10px] text-rose-600">${(state.debts || []).length} fiche(s)</span>
+            <span class="text-[10px] text-rose-600">${m.activeDebtsCount} fiche(s) active(s)</span>
           </div>
           <div onclick="switchTab('finance')" class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 cursor-pointer">
             <span class="text-[11px] font-semibold text-emerald-700 block">Créances à recevoir</span>
             <div class="text-base font-extrabold text-emerald-900 mt-0.5">${fmt(m.totalReceivables)}</div>
-            <span class="text-[10px] text-emerald-600">${(state.receivables || []).length} fiche(s)</span>
+            <span class="text-[10px] text-emerald-600">${m.activeReceivablesCount} fiche(s) active(s)</span>
           </div>
         </div>
         <div onclick="openModal('modal-rdv')" class="bg-white border border-slate-200 rounded-2xl p-3.5 text-xs cursor-pointer flex justify-between items-center shadow-xs">
@@ -885,7 +903,7 @@
         let totalBuy = 0;
         const summary = downlineLines.map(l => { const p = state.products.find(x => x.id === l.prodId); p.stocks[city] -= l.qty; totalBuy += p.buy * l.qty; return `${l.qty}x ${p.name}`; }).join(', ');
         const person = document.getElementById('op-person').value.trim();
-        state.receivables.unshift({ id: 'r_' + Date.now(), person: `${person} (Downline)`, type: 'downline', amount: totalBuy, paid: 0, due: todayStr(), note: summary });
+        state.receivables.unshift({ id: 'r_' + Date.now(), person: `${person} (Downline)`, type: 'downline', amount: totalBuy, paid: 0, settled: false, due: todayStr(), note: summary });
         addTx('sale', `Downline ${person} (${city}) : ${summary}`, 0);
         downlineLines = [{ prodId: firstId, qty: 1 }];
       } else {
@@ -922,22 +940,30 @@
         </div>
         <div class="space-y-2">
           <h3 class="text-xs font-bold uppercase text-rose-700">Dettes</h3>
-          ${state.debts.map(d => { const rem = debtRemaining(d); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(d.creditor)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-rose-700">${fmt(rem)}</strong>${d.due?` • Éch. ${esc(d.due)}`:''}</div></div>${rem>0?`<button onclick="openRepayModal('debt','${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Régler</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune dette.</p>'}
+          ${state.debts.map(d => {
+            const rem = debtRemaining(d);
+            const isSettled = d.settled || rem <= 0;
+            return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs ${isSettled?'opacity-60':''}"><div><div class="font-bold">${esc(d.creditor)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="${isSettled?'text-slate-600':'text-rose-700'}">${fmt(rem)}</strong>${d.due?` • Éch. ${esc(d.due)}`:''}</div></div>${!isSettled?`<button onclick="openRepayModal('debt','${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Régler</button>`:`<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">Soldée</span>`}</div>`;
+          }).join('') || '<p class="text-xs text-slate-400">Aucune dette.</p>'}
         </div>
         <div class="space-y-2">
           <h3 class="text-xs font-bold uppercase text-emerald-700">Créances</h3>
-          ${state.receivables.map(r => { const rem = Math.max(0, r.amount - r.paid); return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs"><div><div class="font-bold">${esc(r.person)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="text-emerald-700">${fmt(rem)}</strong>${r.due?` • Éch. ${esc(r.due)}`:''}</div></div>${rem>0?`<button onclick="openRepayModal('receivable','${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Encaisser</button>`:''}</div>`; }).join('') || '<p class="text-xs text-slate-400">Aucune créance.</p>'}
+          ${state.receivables.map(r => {
+            const rem = receivableRemaining(r);
+            const isSettled = r.settled || rem <= 0;
+            return `<div class="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs ${isSettled?'opacity-60':''}"><div><div class="font-bold">${esc(r.person)}</div><div class="text-[10px] text-slate-500">Reste : <strong class="${isSettled?'text-slate-600':'text-emerald-700'}">${fmt(rem)}</strong>${r.due?` • Éch. ${esc(r.due)}`:''}</div></div>${!isSettled?`<button onclick="openRepayModal('receivable','${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[10px]">Encaisser</button>`:`<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">Soldée</span>`}</div>`;
+          }).join('') || '<p class="text-xs text-slate-400">Aucune créance.</p>'}
         </div>
       `;
     }
     function handleAddDebt(e) {
       e.preventDefault();
-      state.debts.unshift({ id: 'd_'+Date.now(), creditor: document.getElementById('debt-creditor').value.trim(), initial: Number(document.getElementById('debt-initial').value), interest: Number(document.getElementById('debt-interest').value)||0, paid: 0, due: document.getElementById('debt-due').value });
+      state.debts.unshift({ id: 'd_'+Date.now(), creditor: document.getElementById('debt-creditor').value.trim(), initial: Number(document.getElementById('debt-initial').value), interest: Number(document.getElementById('debt-interest').value)||0, paid: 0, settled: false, due: document.getElementById('debt-due').value });
       e.target.reset(); saveState(); closeAllModals(); showToast('Dette ajoutée.'); renderCurrentTab();
     }
     function handleAddReceivable(e) {
       e.preventDefault();
-      state.receivables.unshift({ id: 'r_'+Date.now(), person: document.getElementById('rec-person').value.trim(), amount: Number(document.getElementById('rec-amount').value), paid: 0, due: document.getElementById('rec-due').value, note: document.getElementById('rec-note').value.trim() });
+      state.receivables.unshift({ id: 'r_'+Date.now(), person: document.getElementById('rec-person').value.trim(), amount: Number(document.getElementById('rec-amount').value), paid: 0, settled: false, due: document.getElementById('rec-due').value, note: document.getElementById('rec-note').value.trim() });
       e.target.reset(); saveState(); closeAllModals(); showToast('Créance ajoutée.'); renderCurrentTab();
     }
     function handleCashMove(e) {
@@ -969,20 +995,22 @@
           totalUnits: m.totalUnits,
           totalDebts: m.totalDebts,
           totalReceivables: m.totalReceivables,
+          activeDebtsCount: m.activeDebtsCount,
+          activeReceivablesCount: m.activeReceivablesCount,
           netDebtPosition: m.netDebtPosition,
           salesSum: m.salesSum,
           purchasesSum: m.purchasesSum,
           commercialCapital: m.commercialCapital
         },
         cityStocks,
-        debts: (state.debts || []).slice(0, 15).map(d => ({
+        debts: getActiveDebts().slice(0, 15).map(d => ({
           creditor: d.creditor,
           remaining: debtRemaining(d),
           due: d.due || null
         })),
-        receivables: (state.receivables || []).slice(0, 15).map(r => ({
+        receivables: getActiveReceivables().slice(0, 15).map(r => ({
           person: r.person,
-          remaining: Math.max(0, (Number(r.amount) || 0) - (Number(r.paid) || 0)),
+          remaining: receivableRemaining(r),
           due: r.due || null
         })),
         recentTransactions: (state.transactions || []).slice(0, 20).map(t => ({
@@ -1159,7 +1187,7 @@
 
     function openRepayModal(kind, id) {
       const item = kind === 'debt' ? state.debts.find(x => x.id === id) : state.receivables.find(x => x.id === id);
-      const rem = kind === 'debt' ? debtRemaining(item) : Math.max(0, item.amount - item.paid);
+      const rem = kind === 'debt' ? debtRemaining(item) : receivableRemaining(item);
       const firstId = getAllProductsSorted()[0]?.id || 'p1';
       document.getElementById('repay-kind').value = kind; document.getElementById('repay-id').value = id;
       document.getElementById('repay-title').textContent = kind === 'debt' ? 'Rembourser une dette' : 'Encaisser une créance';
@@ -1182,8 +1210,9 @@
       e.preventDefault();
       const kind = document.getElementById('repay-kind').value, id = document.getElementById('repay-id').value;
       const item = kind === 'debt' ? state.debts.find(x => x.id === id) : state.receivables.find(x => x.id === id);
+      if (!item) return;
       const mode = document.getElementById('repay-mode').value;
-      let amt = Number(document.getElementById('repay-amount').value) || 0;
+      let amt = Math.max(0, Number(document.getElementById('repay-amount').value) || 0);
       if (mode === 'products') {
         const city = document.getElementById('repay-city').value, basis = document.getElementById('repay-basis').value;
         amt = 0;
@@ -1197,7 +1226,12 @@
         state.cash += kind === 'debt' ? -amt : amt;
         addTx('debt', `${kind==='debt'?'Remb.':'Encaiss.'} ${item.creditor || item.person}`, kind === 'debt' ? -amt : amt);
       }
-      const maxRem = kind === 'debt' ? debtRemaining(item) : Math.max(0, item.amount - item.paid); item.paid += Math.min(amt, maxRem);
+      const maxRem = kind === 'debt' ? debtRemaining(item) : receivableRemaining(item);
+      const applied = Math.min(amt, maxRem);
+      item.paid = (Number(item.paid) || 0) + applied;
+      if (maxRem - applied <= 0.001) {
+        item.settled = true;
+      }
       e.target.reset();
       repayLines = [{ prodId: getAllProductsSorted()[0]?.id || 'p1', qty: 1 }];
       saveState(); closeAllModals(); showToast('Règlement enregistré.'); renderCurrentTab();
