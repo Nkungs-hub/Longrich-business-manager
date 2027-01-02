@@ -209,6 +209,18 @@
       </form>
     </div>
 
+    <div id="modal-validate-pv" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
+      <div class="flex justify-between items-center mb-3"><h3 class="text-base font-bold">Valider les PV (Stockiste)</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <form onsubmit="handleValidatePVSubmit(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Stockiste validateur</label>
+          <input id="pv-validator-input" list="stockist-list" required placeholder="Ex : Stockiste Biyem-Assi, Mme X..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white" />
+        </div>
+        <div id="pv-pending-purchases-list" class="space-y-1.5 max-h-52 overflow-y-auto"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Confirmer la validation</button>
+      </form>
+    </div>
+
     <div id="modal-backup" class="modal-panel hidden w-full max-w-lg bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto modal-enter">
       <div class="flex justify-between items-center mb-4"><h3 class="text-base font-bold">Sauvegarde & Historique</h3><button onclick="closeAllModals()" class="p-1.5 rounded-full bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
       <div class="grid grid-cols-3 gap-2 mb-4">
@@ -274,6 +286,8 @@
       </form>
     </div>
   </div>
+
+  <datalist id="stockist-list"></datalist>
 
   <script>
     const SUPABASE_URL = 'https://foaazckuwsdtctxscgjn.supabase.co';
@@ -365,13 +379,31 @@
       return list;
     }
 
+    function normalizeState(raw, cities, owner) {
+      const cleanCities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
+      const base = getZeroState(cleanCities, owner);
+      const merged = {
+        ...base,
+        ...(raw || {}),
+        config: {
+          ...base.config,
+          ...(raw?.config || {}),
+          cities: cleanCities,
+          stockists: Array.isArray(raw?.config?.stockists) ? raw.config.stockists : []
+        },
+        purchases: Array.isArray(raw?.purchases) ? raw.purchases : [],
+        products: mergeCatalogProducts(raw?.products, cleanCities)
+      };
+      return merged;
+    }
+
     function getZeroState(cities = ['Yaoundé', 'Bafoussam'], owner = '') {
       const cleanCities = cities.length ? cities : ['Yaoundé', 'Bafoussam'];
       return {
-        config: { owner, cities: cleanCities },
+        config: { owner, cities: cleanCities, stockists: [] },
         cash: 0, personalWithdrawn: 0, pvValidated: 0, pvPending: 0,
         products: INITIAL_PRODUCTS.map(p => ({ ...p, stocks: Object.fromEntries(cleanCities.map(c => [c, 0])) })),
-        debts: [], receivables: [], rdvs: [], proofs: [], transactions: [], pendingSync: 0
+        debts: [], receivables: [], rdvs: [], proofs: [], purchases: [], transactions: [], pendingSync: 0
       };
     }
 
@@ -390,6 +422,13 @@
     };
     const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const todayStr = () => new Date().toISOString().split('T')[0];
+
+    function syncStockistDatalist() {
+      const dl = document.getElementById('stockist-list');
+      if (!dl) return;
+      const list = state.config?.stockists || [];
+      dl.innerHTML = list.map(s => `<option value="${esc(s)}"></option>`).join('');
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -497,12 +536,7 @@
         const { data } = await sbClient.from('user_states').select('payload').eq('user_id', user.id).maybeSingle();
         if (data?.payload && Object.keys(data.payload).length) {
           const cities = data.payload.config?.cities?.length ? data.payload.config.cities : ['Yaoundé', 'Bafoussam'];
-          state = {
-            ...getZeroState(cities, data.payload.config?.owner || user.email),
-            ...data.payload,
-            products: mergeCatalogProducts(data.payload.products, cities),
-            pendingSync: 0
-          };
+          state = normalizeState({ ...data.payload, pendingSync: 0 }, cities, data.payload.config?.owner || user.email);
           localStorage.setItem(key, JSON.stringify(state));
           return;
         }
@@ -511,7 +545,7 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         const cities = parsed.config?.cities?.length ? parsed.config.cities : ['Yaoundé', 'Bafoussam'];
-        state = { ...getZeroState(cities, parsed.config?.owner || user.email), ...parsed, products: mergeCatalogProducts(parsed.products, cities) };
+        state = normalizeState(parsed, cities, parsed.config?.owner || user.email);
       } else {
         state = getZeroState([], user.email);
       }
@@ -544,6 +578,7 @@
       try { localStorage.setItem(STORAGE_PREFIX + 'last_user', JSON.stringify({ id: user.id, email: user.email })); } catch {}
       document.getElementById('auth-gate').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
+      syncStockistDatalist();
       updateSyncBadge(); resetIdleTimer(); renderCurrentTab();
     }
 
@@ -562,6 +597,9 @@
     function getActiveReceivables() {
       return (state.receivables || []).filter(r => !r.settled && receivableRemaining(r) > 0);
     }
+    function getPendingPurchases() {
+      return (state.purchases || []).filter(p => p.pvStatus === 'pending' && (Number(p.pv) || 0) > 0);
+    }
 
     function computeMetrics() {
       const cities = state.config?.cities || [];
@@ -579,6 +617,7 @@
       const salesSum = (state.transactions || []).filter(t => t.type === 'sale' && t.amount > 0).reduce((s, t) => s + t.amount, 0);
       const purchasesSum = (state.transactions || []).filter(t => t.type === 'purchase' && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
       const dormantProducts = (state.products || []).filter(p => Object.values(p.stocks || {}).reduce((a, b) => a + (Number(b) || 0), 0) > 0 && !(state.transactions || []).some(t => String(t.desc || '').includes(p.name)));
+      const pendingPurchases = getPendingPurchases();
       return {
         totalStockVal,
         totalUnits,
@@ -586,6 +625,7 @@
         totalReceivables,
         activeDebtsCount: activeDebts.length,
         activeReceivablesCount: activeReceivables.length,
+        pendingPurchasesCount: pendingPurchases.length,
         netDebtPosition,
         salesSum,
         purchasesSum,
@@ -640,6 +680,7 @@
 
     function renderCurrentTab() {
       if (!currentUser) return;
+      syncStockistDatalist();
       const el = document.getElementById('app-content');
       if (currentTab === 'dashboard') renderDashboard(el);
       else if (currentTab === 'stock') renderStock(el);
@@ -671,7 +712,7 @@
       if (overdueDebts.length > 0) {
         const names = overdueDebts.slice(0, 2).map(d => `${d.creditor} (${fmt(debtRemaining(d))})`).join(', ');
         recs.push({ level: 'high', title: `${overdueDebts.length} dette(s) en retard`, text: `Priorité : ${names}. Si le cash est insuffisant, proposez un règlement partiel en produits depuis Caisse > Régler.` });
-            } else if (soonDebts.length > 0 && state.cash < m.totalDebts) {
+      } else if (soonDebts.length > 0 && state.cash < m.totalDebts) {
         const recAdvice = activeRecs.length > 0 && m.totalReceivables > 0
           ? `Activez l'encaissement des ${activeRecs.length} créance(s) (${fmt(m.totalReceivables)}).`
           : `Aucune créance active à encaisser : privilégiez la rotation du stock ou un règlement partiel.`;
@@ -702,7 +743,17 @@
         }
       }
       if ((state.pvPending || 0) >= 10) {
-        recs.push({ level: 'info', title: `Clôture PV : ${Number(state.pvPending).toFixed(1)} PV à valider`, text: `Confirmez la réception dans le back-office Longrich puis cliquez "Valider" sur l'accueil pour sécuriser votre palier.` });
+        const pendingByStockist = {};
+        getPendingPurchases().forEach(p => {
+          const k = p.stockist || 'Stockiste';
+          pendingByStockist[k] = (pendingByStockist[k] || 0) + (Number(p.pv) || 0);
+        });
+        const topStockists = Object.entries(pendingByStockist).slice(0, 2).map(([k, v]) => `${k}: ${v.toFixed(1)} PV`).join(', ');
+        recs.push({
+          level: 'info',
+          title: `Clôture PV : ${Number(state.pvPending).toFixed(1)} PV à valider`,
+          text: topStockists ? `En attente chez ${topStockists}. Cliquez "Valider" sur l'accueil après confirmation du stockiste.` : `Confirmez la réception dans le back-office Longrich puis cliquez "Valider" sur l'accueil.`
+        });
       }
       if (!recs.length) {
         recs.push({ level: 'good', title: `Diagnostic sain • Capital ${fmt(m.commercialCapital)}`, text: `Ventes 7j : ${fmt(sales7d)} • Stock : ${m.totalUnits} u. • Aucune dette échue. Concentrez-vous sur le parrainage et la rotation.` });
@@ -710,15 +761,81 @@
       return recs;
     }
 
-    function validateAllPV() {
-      const added = Number(state.pvPending || 0);
-      if (added <= 0) return;
-      state.pvValidated = Number((Number(state.pvValidated || 0) + added).toFixed(1));
-      state.pvPending = 0;
-      addTx('purchase', `Validation back-office : +${added.toFixed(1)} PV`, 0);
+    function openValidatePVModal() {
+      const pending = getPendingPurchases();
+      const stockists = state.config?.stockists || [];
+      const defaultWho = pending[0]?.stockist || stockists[0] || '';
+      document.getElementById('pv-validator-input').value = defaultWho;
+      const listEl = document.getElementById('pv-pending-purchases-list');
+      if (pending.length) {
+        listEl.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+            <span>Sélectionner les achats à valider :</span>
+            <button type="button" onclick="toggleAllPVCheckboxes(true)" class="text-emerald-700 font-semibold">Tout cocher</button>
+          </div>
+          ${pending.map(p => `
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" class="pv-purchase-chk rounded text-emerald-700" value="${esc(p.id)}" data-pv="${Number(p.pv) || 0}" checked />
+                <div class="min-w-0">
+                  <div class="font-semibold truncate">${esc(p.productName)} (${p.qty}x)</div>
+                  <div class="text-[10px] text-slate-500">Stockiste : <strong>${esc(p.stockist || 'Non précisé')}</strong> • ${esc(p.city || '')}</div>
+                </div>
+              </div>
+              <span class="font-bold text-emerald-800 shrink-0">+${Number(p.pv || 0).toFixed(1)} PV</span>
+            </label>
+          `).join('')}
+        `;
+      } else {
+        listEl.innerHTML = `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">Aucun achat détaillé en attente : validation globale de <strong>${Number(state.pvPending || 0).toFixed(1)} PV</strong>.</div>`;
+      }
+      openModal('modal-validate-pv');
+    }
+
+    function toggleAllPVCheckboxes(checked) {
+      document.querySelectorAll('.pv-purchase-chk').forEach(chk => { chk.checked = checked; });
+    }
+
+    function handleValidatePVSubmit(e) {
+      e.preventDefault();
+      const who = (document.getElementById('pv-validator-input').value || '').trim() || 'Stockiste';
+      state.config = state.config || {};
+      state.config.stockists = state.config.stockists || [];
+      if (!state.config.stockists.includes(who)) state.config.stockists.push(who);
+
+      const checkboxes = Array.from(document.querySelectorAll('.pv-purchase-chk'));
+      let validatedPv = 0;
+      const nowIso = new Date().toISOString();
+
+      if (checkboxes.length > 0) {
+        const selectedIds = new Set(checkboxes.filter(c => c.checked).map(c => c.value));
+        if (!selectedIds.size) return showToast('Sélectionnez au moins un achat.');
+        (state.purchases || []).forEach(pur => {
+          if (selectedIds.has(pur.id) && pur.pvStatus === 'pending') {
+            pur.pvStatus = 'validated';
+            pur.validatedBy = who;
+            pur.validatedAt = nowIso;
+            validatedPv += Number(pur.pv) || 0;
+          }
+        });
+        validatedPv = Number(validatedPv.toFixed(1));
+        state.pvPending = Math.max(0, Number((Number(state.pvPending || 0) - validatedPv).toFixed(1)));
+      } else {
+        validatedPv = Number((Number(state.pvPending || 0)).toFixed(1));
+        state.pvPending = 0;
+      }
+
+      if (validatedPv <= 0) return showToast('Aucun PV à valider.');
+      state.pvValidated = Number((Number(state.pvValidated || 0) + validatedPv).toFixed(1));
+      addTx('purchase', `Validation PV : +${validatedPv.toFixed(1)} PV (validé par ${who})`, 0);
       saveState();
-      showToast(`${added.toFixed(1)} PV validés !`);
+      closeAllModals();
+      showToast(`${validatedPv.toFixed(1)} PV validés (${who}) !`);
       renderCurrentTab();
+    }
+
+    function validateAllPV() {
+      openValidatePVModal();
     }
 
     function renderDashboard(el) {
@@ -727,6 +844,11 @@
       const nextRdv = pendingRdvs[0];
       const recs = getSmartRecommendations();
       const topRec = recs[0];
+      const pendingPurchases = getPendingPurchases();
+      const lastValidated = [...(state.purchases || [])].find(p => p.pvStatus === 'validated' && p.validatedBy);
+      const pvSubText = pendingPurchases.length > 0
+        ? `${pendingPurchases.length} achat(s) en attente`
+        : (lastValidated ? `Validé : ${lastValidated.validatedBy}` : 'Aucun achat en attente');
 
       const cashVal = Math.round(Number(state.cash) || 0);
       const cashAbs = Math.abs(cashVal).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -761,8 +883,9 @@
             <div class="text-base font-bold text-emerald-800 mt-0.5">${Number(state.pvValidated || 0).toFixed(1)} PV</div>
             <div class="flex items-center justify-between mt-1 gap-1">
               <span class="text-[10px] text-amber-600 font-medium">${Number(state.pvPending || 0).toFixed(1)} à valider</span>
-              ${(state.pvPending || 0) > 0 ? `<button onclick="validateAllPV()" class="text-[9px] bg-emerald-700 text-white px-2 py-0.5 rounded font-semibold">Valider</button>` : ''}
+              ${(state.pvPending || 0) > 0 ? `<button onclick="openValidatePVModal()" class="text-[9px] bg-emerald-700 text-white px-2 py-0.5 rounded font-semibold">Valider</button>` : ''}
             </div>
+            <div class="text-[9px] text-slate-400 truncate mt-0.5">${esc(pvSubText)}</div>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -866,6 +989,7 @@
       const cities = state.config?.cities || [];
       const cityOpts = cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
       const prodOpts = getAllProductsSorted().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+      const recentPurchases = (state.purchases || []).slice(0, 8);
       el.innerHTML = `
         <h2 class="text-base font-bold">Opérations</h2>
         <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-xl text-[11px] font-semibold">
@@ -882,6 +1006,16 @@
               <div class="space-y-1.5"><div class="flex justify-between"><span class="text-xs font-bold text-emerald-800">Articles remis</span><button type="button" onclick="downlineLines.push({prodId:getAllProductsSorted()[0].id,qty:1});renderCurrentTab()" class="text-xs text-emerald-700 font-semibold">+ Ligne</button></div><div id="downline-wrap" class="space-y-1.5"></div></div>
             ` : `
               <div class="min-w-0"><label class="block text-xs font-semibold text-slate-600 mb-1">Produit (catalogue complet : ${state.products.length})</label><select id="op-prod" class="w-full max-w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs truncate">${prodOpts}</select></div>
+              ${currentOpMode === 'purchase' ? `
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Stockiste (validation PV)</label>
+                  <input id="op-stockist" list="stockist-list" required placeholder="Ex : Stockiste Biyem-Assi, Mme X..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white" />
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="op-credit" type="checkbox" class="rounded text-rose-700" />
+                  <span>Achat à crédit chez le stockiste (ajoute une dette)</span>
+                </label>
+              ` : ''}
               <div class="grid grid-cols-2 gap-2">
                 <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantité</label><input id="op-qty" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>
                 ${currentOpMode === 'purchase' ? `<div><label class="block text-xs font-semibold text-slate-600 mb-1">Offerts (0 PV)</label><input id="op-free" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" /></div>` : ''}
@@ -890,6 +1024,22 @@
             <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-semibold">Valider</button>
           </form>
         </div>
+        ${currentOpMode === 'purchase' && recentPurchases.length ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2">
+            <h3 class="text-xs font-bold uppercase text-slate-600">Achats récents & validation PV</h3>
+            ${recentPurchases.map(pur => `
+              <div class="flex justify-between items-center gap-2 p-2.5 rounded-xl bg-slate-50 text-xs">
+                <div class="min-w-0">
+                  <div class="font-semibold truncate">${esc(pur.qty)}x ${esc(pur.productName)}</div>
+                  <div class="text-[10px] text-slate-500">Stockiste : <strong>${esc(pur.stockist || '—')}</strong> • ${Number(pur.pv || 0).toFixed(1)} PV</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${pur.pvStatus === 'validated' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${pur.pvStatus === 'validated' ? `Validé (${esc(pur.validatedBy || '')})` : 'En attente'}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
       `;
       if (currentOpMode === 'swap') { renderLineEditor(swapGiveLines, 'swap-give-wrap', 'swapGiveLines'); renderLineEditor(swapGetLines, 'swap-get-wrap', 'swapGetLines'); }
       if (currentOpMode === 'downline') renderLineEditor(downlineLines, 'downline-wrap', 'downlineLines');
@@ -921,10 +1071,50 @@
         p.stocks[city] = p.stocks[city] || 0;
         if (currentOpMode === 'purchase') {
           const free = Math.max(0, parseInt(document.getElementById('op-free').value) || 0);
+          const stockist = (document.getElementById('op-stockist')?.value || '').trim() || 'Stockiste non précisé';
+          const isCredit = Boolean(document.getElementById('op-credit')?.checked);
+          const totalCost = p.buy * qty;
+          const addedPv = Number((p.pv * qty).toFixed(1));
+
+          state.config = state.config || {};
+          state.config.stockists = state.config.stockists || [];
+          if (stockist !== 'Stockiste non précisé' && !state.config.stockists.includes(stockist)) {
+            state.config.stockists.push(stockist);
+          }
+
           p.stocks[city] += qty + free;
-          state.cash -= p.buy * qty;
-          state.pvPending = Number((Number(state.pvPending || 0) + p.pv * qty).toFixed(1));
-          addTx('purchase', `Achat ${qty}x ${p.name} (+${free} offerts)`, -(p.buy * qty));
+          if (isCredit) {
+            state.debts.unshift({
+              id: 'd_' + Date.now(),
+              creditor: `${stockist} (Achat)`,
+              initial: totalCost,
+              interest: 0,
+              paid: 0,
+              settled: false,
+              due: todayStr()
+            });
+            addTx('purchase', `Achat crédit ${qty}x ${p.name} (+${free} offerts) • Stockiste : ${stockist}`, 0);
+          } else {
+            state.cash -= totalCost;
+            addTx('purchase', `Achat ${qty}x ${p.name} (+${free} offerts) • Stockiste : ${stockist}`, -totalCost);
+          }
+          state.pvPending = Number((Number(state.pvPending || 0) + addedPv).toFixed(1));
+
+          state.purchases = state.purchases || [];
+          state.purchases.unshift({
+            id: 'pur_' + Date.now(),
+            date: new Date().toISOString(),
+            city,
+            stockist,
+            productId: p.id,
+            productName: p.name,
+            qty,
+            free,
+            totalCost,
+            credit: isCredit,
+            pv: addedPv,
+            pvStatus: 'pending'
+          });
         } else {
           if (p.stocks[city] < qty) return showToast('Stock insuffisant.');
           p.stocks[city] -= qty;
@@ -1004,12 +1194,21 @@
           totalReceivables: m.totalReceivables,
           activeDebtsCount: m.activeDebtsCount,
           activeReceivablesCount: m.activeReceivablesCount,
+          pendingPurchasesCount: m.pendingPurchasesCount,
           netDebtPosition: m.netDebtPosition,
           salesSum: m.salesSum,
           purchasesSum: m.purchasesSum,
           commercialCapital: m.commercialCapital
         },
         cityStocks,
+        stockists: state.config?.stockists || [],
+        pendingPurchases: getPendingPurchases().slice(0, 15).map(p => ({
+          stockist: p.stockist,
+          productName: p.productName,
+          qty: p.qty,
+          pv: p.pv,
+          city: p.city
+        })),
         debts: getActiveDebts().slice(0, 15).map(d => ({
           creditor: d.creditor,
           remaining: debtRemaining(d),
@@ -1260,7 +1459,7 @@
     function rToggle(id) { const r = state.rdvs.find(x => x.id === id); if (r) { r.done = !r.done; saveState(); renderRdvList(); } }
 
     function addTx(type, desc, amount) { state.transactions.unshift({ id: 'tx_' + Date.now(), date: new Date().toISOString(), type, desc, amount }); }
-    function openModal(id) { document.getElementById('modal-overlay').classList.remove('hidden'); document.querySelectorAll('.modal-panel').forEach(p => p.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); if (id === 'modal-rdv') renderRdvList(); if (id === 'modal-backup') renderHistoryList(); lucide.createIcons(); }
+    function openModal(id) { syncStockistDatalist(); document.getElementById('modal-overlay').classList.remove('hidden'); document.querySelectorAll('.modal-panel').forEach(p => p.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); if (id === 'modal-rdv') renderRdvList(); if (id === 'modal-backup') renderHistoryList(); lucide.createIcons(); }
     function closeAllModals() { document.getElementById('modal-overlay').classList.add('hidden'); }
     function renderHistoryList() { document.getElementById('history-list').innerHTML = state.transactions.slice(0, 30).map(t => `<div class="flex justify-between p-2 rounded-xl bg-slate-50 text-xs"><span>${esc(t.desc)}</span><strong>${t.amount!==0?fmt(t.amount):'—'}</strong></div>`).join('') || '<p class="text-xs text-slate-400">Vide.</p>'; }
     function exportDataJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `longrich_${todayStr()}.json`; a.click(); }
@@ -1271,7 +1470,7 @@
         try {
           const parsed = JSON.parse(r.result);
           const cities = parsed.config?.cities?.length ? parsed.config.cities : ['Yaoundé', 'Bafoussam'];
-          state = { ...getZeroState(cities, parsed.config?.owner || ''), ...parsed, products: mergeCatalogProducts(parsed.products, cities) };
+          state = normalizeState(parsed, cities, parsed.config?.owner || '');
           saveState(); closeAllModals(); renderCurrentTab(); showToast('Importé (catalogue complété).');
         } catch { showToast('JSON invalide.'); }
         ev.target.value = '';
@@ -1308,7 +1507,7 @@
             if (rawState) {
               const parsed = JSON.parse(rawState);
               const cities = parsed.config?.cities?.length ? parsed.config.cities : ['Yaoundé', 'Bafoussam'];
-              state = { ...getZeroState(cities, parsed.config?.owner || lastUser.email), ...parsed, products: mergeCatalogProducts(parsed.products, cities) };
+              state = normalizeState(parsed, cities, parsed.config?.owner || lastUser.email);
               enterApp({ id: lastUser.id, email: lastUser.email });
               showToast('Mode hors ligne : session locale restaurée.');
               return;
