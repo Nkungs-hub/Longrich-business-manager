@@ -671,8 +671,15 @@
       if (overdueDebts.length > 0) {
         const names = overdueDebts.slice(0, 2).map(d => `${d.creditor} (${fmt(debtRemaining(d))})`).join(', ');
         recs.push({ level: 'high', title: `${overdueDebts.length} dette(s) en retard`, text: `Priorité : ${names}. Si le cash est insuffisant, proposez un règlement partiel en produits depuis Caisse > Régler.` });
-      } else if (soonDebts.length > 0 && state.cash < m.totalDebts) {
-        recs.push({ level: 'high', title: 'Échéance ≤ 15j sous tension', text: `Caisse (${fmt(state.cash)}) < dettes (${fmt(m.totalDebts)}). Activez l'encaissement des ${activeRecs.length} créance(s) (${fmt(m.totalReceivables)}).` });
+            } else if (soonDebts.length > 0 && state.cash < m.totalDebts) {
+        const recAdvice = activeRecs.length > 0 && m.totalReceivables > 0
+          ? `Activez l'encaissement des ${activeRecs.length} créance(s) (${fmt(m.totalReceivables)}).`
+          : `Aucune créance active à encaisser : privilégiez la rotation du stock ou un règlement partiel.`;
+        recs.push({
+          level: 'high',
+          title: 'Échéance ≤ 15j sous tension',
+          text: `Caisse (${fmt(state.cash)}) < dettes (${fmt(m.totalDebts)}). ${recAdvice}`
+        });
       }
       if (overdueRecs.length > 0) {
         const sumOver = overdueRecs.reduce((s, r) => s + receivableRemaining(r), 0);
